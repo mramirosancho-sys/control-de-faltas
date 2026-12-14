@@ -593,7 +593,7 @@
     </div>
 
     <div id="toast" role="status" aria-live="polite"><span id="toastMsg"></span> <button type="button" id="toastAction" class="hidden" style="background:transparent;border:0;color:inherit;font-weight:800;text-decoration:underline;min-height:36px;padding:4px 8px">Deshacer</button></div>
-    <input type="file" id="importFile" accept="application/json,.json" class="hidden" />
+    <input type="file" id="importFile" accept="application/json,.json" style="position:absolute;width:1px;height:1px;opacity:0;overflow:hidden" aria-hidden="true" tabindex="-1" />
 
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
     <script>
@@ -1403,7 +1403,19 @@
       $("exportBtn").addEventListener("click", exportData);
       $("exportCsvBtn").addEventListener("click", exportCSV);
       $("exportPdfBtn").addEventListener("click", exportPDF);
-      $("importBtn").addEventListener("click", function () { $("importFile").click(); });
+      $("importBtn").addEventListener("click", function () {
+        // Input nuevo en cada intento: algunos navegadores no abren el selector
+        // si el input está oculto con display:none.
+        var inp = document.createElement("input");
+        inp.type = "file"; inp.accept = "application/json,.json";
+        inp.style.cssText = "position:fixed;left:-9999px;top:0;width:1px;height:1px;opacity:0";
+        document.body.appendChild(inp);
+        inp.addEventListener("change", function () {
+          if (inp.files && inp.files[0]) importData(inp.files[0]);
+          setTimeout(function () { inp.remove(); }, 500);
+        });
+        inp.click();
+      });
       $("logoutBtn2").addEventListener("click", logout);
       $("deleteAccountBtn").addEventListener("click", function () {
         openConfirm("Borrar cuenta y datos", "Se eliminarán tu cuenta, tus asignaturas y todas tus faltas, también de la nube. No se puede deshacer. Exporta antes una copia si quieres conservarlos.", "Borrar todo", function () {
