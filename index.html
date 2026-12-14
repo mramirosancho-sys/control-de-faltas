@@ -261,15 +261,16 @@
       .section-head>div:first-child h2{font-size:20px}
       .fab-row{display:flex; gap:8px; flex-wrap:wrap}
       .hidden{display:none !important}
-      .sched-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:10px}
-      @media(max-width:860px){.sched-grid{grid-template-columns:1fr}}
-      .sched-day{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:12px}
+      .sched-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch;scroll-snap-type:x proximity;padding-bottom:8px}
+      .sched-grid{display:grid;grid-template-columns:repeat(5,minmax(168px,1fr));gap:10px;min-width:880px}
+      .sched-day{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:12px;min-width:0;scroll-snap-align:start}
+      .sched-day.today{border-color:var(--primary);box-shadow:inset 0 0 0 1px var(--primary)}
       .sched-day h3{font-size:14px;margin-bottom:8px}
       .class-blk{border:1px solid var(--border);border-left:4px solid var(--primary);border-radius:6px;padding:9px 10px;margin-bottom:8px;background:var(--surface-2)}
       .class-blk.now{outline:2px solid var(--primary);background:var(--primary-soft)}
       .class-blk.practica{border-left-color:var(--warn)}
       .class-blk .tm{font-family:"IBM Plex Mono",monospace;font-size:12px;color:var(--muted)}
-      .class-blk .nm{font-weight:600;font-size:14px;line-height:1.35}
+      .class-blk .nm{font-weight:600;font-size:14px;line-height:1.35;overflow-wrap:anywhere}
       .class-blk .mt{font-size:12.5px;color:var(--muted)}
       .qa-row{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
       .qa-row button{min-height:40px}
@@ -2158,10 +2159,10 @@ var editingSchedId=null;
 function renderHorario(){
   var el=$("view-horario"), days=["Lunes","Martes","Miércoles","Jueves","Viernes"], sch=mySchedule();
   var grid=days.map(function(dn,idx){ var items=sch.filter(function(e){return e.weekday===idx+1});
-    return '<div class="sched-day"><h3>'+dn+'</h3>'+(items.length?items.map(function(e){ return classBlockHTML(e,false)+'<div class="qa-row"><button type="button" class="ghostbtn" data-edit-sched="'+e.id+'">Editar</button><button type="button" class="ghostbtn danger" data-del-sched="'+e.id+'">Eliminar</button></div>'; }).join(""):'<p style="font-size:13px;color:var(--muted)">Sin clases</p>')+'</div>'; }).join("");
-  el.innerHTML='<div class="section-head"><div><h2 style="font-size:20px">Horario semanal</h2><p class="page-intro">Tu horario real del centro: módulo, hora, aula, profesor y si es teoría o práctica. Desde el Panel, en «Hoy», apuntas la falta de cada clase en 1–2 toques.</p></div><div class="fab-row"><button type="button" class="btn btn-outline" id="icsBtn">Exportar .ics</button><button type="button" class="btn btn-outline" id="tplBtn">Plantilla 2.º Instalaciones de Telecomunicaciones</button><button type="button" class="btn btn-primary" id="newSchedBtn">+ Añadir clase</button></div></div>'
+    return '<div class="sched-day'+((idx+1)===new Date().getDay()?' today':'')+'"><h3>'+dn+((idx+1)===new Date().getDay()?' · hoy':'')+'</h3>'+(items.length?items.map(function(e){ return classBlockHTML(e,false)+'<div class="qa-row"><button type="button" class="ghostbtn" data-edit-sched="'+e.id+'">Editar</button><button type="button" class="ghostbtn danger" data-del-sched="'+e.id+'">Eliminar</button></div>'; }).join(""):'<p style="font-size:13px;color:var(--muted)">Sin clases</p>')+'</div>'; }).join("");
+  el.innerHTML='<div class="section-head"><div><h2 style="font-size:20px">Horario semanal</h2><p class="page-intro">Tu horario real del centro: módulo, hora, aula, profesor y si es teoría o práctica. Desde el Panel, en «Hoy», apuntas la falta de cada clase en 1–2 toques. En el móvil, desliza el horario de lado para ver toda la semana.</p></div><div class="fab-row"><button type="button" class="btn btn-outline" id="icsBtn">Exportar .ics</button><button type="button" class="btn btn-outline" id="tplBtn">Plantilla 2.º Instalaciones de Telecomunicaciones</button><button type="button" class="btn btn-primary" id="newSchedBtn">+ Añadir clase</button></div></div>'
     + hoyHTML()
-    + '<div class="sched-grid">'+grid+'</div>'
+    + '<div class="sched-scroll"><div class="sched-grid">'+grid+'</div></div>'
     + '<section class="card"><h2>Patrones de tus faltas</h2><div style="margin-top:8px">'+patternsHTML()+'</div><p class="sub" style="margin-top:8px">Modo FCT: marca la asignatura como FCT al crearla y sus clases como «FCT / empresa» en el horario; queda fuera del cómputo global de horas en el centro, con su propio conteo en su tarjeta.</p></section>';
   $("newSchedBtn").addEventListener("click",function(){ openSchedModal(null); });
   $("icsBtn").addEventListener("click", exportICS);
