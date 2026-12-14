@@ -1,0 +1,2063 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content="#1e3d59" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <link rel="manifest" href="data:application/json;base64,eyJuYW1lIjoiQ29udHJvbCBkZSBGYWx0YXMiLCJzaG9ydF9uYW1lIjoiRmFsdGFzIiwiZGVzY3JpcHRpb24iOiJDb250ZW8gcmVhbCBkZSBhc2lzdGVuY2lhIHBvciBtw7NkdWxvOiBob3JhcmlvLCBmYWx0YXMsIGzDrW1pdGVzIHkganVzdGlmaWNhbnRlcy4gVG9kbyBlbiBlc3RlIGRpc3Bvc2l0aXZvLiIsInN0YXJ0X3VybCI6Ii4uL2luZGV4Lmh0bWwiLCJzY29wZSI6Ii4uLyIsImRpc3BsYXkiOiJzdGFuZGFsb25lIiwiYmFja2dyb3VuZF9jb2xvciI6IiNmNmY2ZjMiLCJ0aGVtZV9jb2xvciI6IiMxZTNkNTkiLCJpY29ucyI6W3sic3JjIjoiLi4vaWNvbi53ZWJwIiwic2l6ZXMiOiI1MTJ4NTEyIiwidHlwZSI6ImltYWdlL3dlYnAiLCJwdXJwb3NlIjoiYW55In1dfQo=" />
+    <meta name="description" content="Controla tus horas de ausencia con tres contadores separados: por asignatura (umbral configurable, habitual 20 %), global de injustificadas (anulación de matrícula en FP y Bachillerato nocturno) y días lectivos consecutivos." />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='2' y='4' width='28' height='26' rx='5' fill='%231e3d59'/%3E%3Cpath d='M2 11h28' stroke='white' stroke-width='2.5'/%3E%3Cpath d='M10.5 20.5l3.5 3.5 7-7.5' stroke='white' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round' fill='none'/%3E%3C/svg%3E" />
+    <title>Control de Faltas</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet" />
+    <style>
+      :root{
+        color-scheme: light dark;
+        --bg:#f6f6f3; --surface:#ffffff; --surface-2:#efefeb; --surface-3:#e3e3dd;
+        --border:#deddd6; --border-strong:#c6c5bc;
+        --text:#1d1f23; --muted:#5c6066; --faint:#8b8e93;
+        --primary:#1e3d59; --primary-hover:#152c42; --primary-soft:#e8edf1; --on-primary:#ffffff;
+        --ok:#256d4a; --ok-soft:#e6f0e9;
+        --warn:#8a5a13; --warn-soft:#f7ecd4;
+        --alert:#9c4419; --alert-soft:#f9e8dd;
+        --danger:#a4262c; --danger-soft:#f9e3e4;
+        --track:#e9e9e4;
+        --shadow:0 1px 2px rgba(20,22,25,.05);
+        --radius:8px;
+      }
+      @media (prefers-color-scheme: dark){
+        :root{
+          --bg:#141619; --surface:#1c1f23; --surface-2:#26292e; --surface-3:#32363c;
+          --border:#2f3338; --border-strong:#454a51;
+          --text:#eceeef; --muted:#a7adb3; --faint:#7c8288;
+          --primary:#9dbdd9; --primary-hover:#b3cde4; --primary-soft:#22384d; --on-primary:#101b26;
+          --ok:#6fc49a; --ok-soft:#1d3329;
+          --warn:#e0b45c; --warn-soft:#3a2f16;
+          --alert:#e89a6a; --alert-soft:#3d2716;
+          --danger:#ef8a8e; --danger-soft:#3d1e20;
+          --track:#2a2e33;
+          --shadow:none;
+        }
+      }
+      *{box-sizing:border-box}
+      html{-webkit-text-size-adjust:100%}
+      body{
+        margin:0; background:var(--bg); color:var(--text);
+        font-family:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+        font-size:15.5px; line-height:1.55;
+        padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
+      }
+      .mono{font-family:"IBM Plex Mono",ui-monospace,monospace; font-variant-numeric:tabular-nums}
+      h1,h2,h3{line-height:1.25; margin:0; font-weight:600}
+      p{margin:0}
+      button,[role="button"],select,summary,input:not([type="checkbox"]){min-height:44px}
+      button{font:inherit; cursor:pointer}
+      a{color:var(--primary); text-decoration:underline; text-underline-offset:2px}
+      :focus-visible{outline:2px solid var(--primary); outline-offset:2px; border-radius:4px}
+      .wrap{max-width:1020px; margin:0 auto; padding:0 18px}
+
+      header.topbar{position:sticky; top:0; z-index:40; background:var(--surface); border-bottom:1px solid var(--border-strong)}
+      .topbar-in{display:flex; align-items:center; gap:14px; min-height:56px}
+      .brand{display:flex; align-items:center; gap:9px; font-weight:600; font-size:15px; white-space:nowrap}
+      .brand svg{flex:none}
+      nav.mainnav{display:flex; gap:2px; margin-left:10px; height:56px}
+      nav.mainnav button{
+        border:0; background:transparent; color:var(--muted); font-weight:500; font-size:14.5px;
+        padding:0 13px; min-height:56px; border-bottom:2px solid transparent; border-radius:0;
+      }
+      nav.mainnav button:hover{color:var(--text)}
+      nav.mainnav button[aria-current="page"]{color:var(--text); font-weight:600; border-bottom-color:var(--primary)}
+      .topbar-right{margin-left:auto; display:flex; align-items:center; gap:8px}
+      .userchip{display:flex; align-items:center; gap:8px; font-size:14px; font-weight:500; color:var(--muted)}
+      .avatar{width:30px; height:30px; border-radius:50%; background:var(--surface-3); color:var(--text);
+        display:inline-flex; align-items:center; justify-content:center; font-weight:600; font-size:13px; text-transform:uppercase; border:1px solid var(--border-strong)}
+      .iconbtn{border:1px solid var(--border); background:var(--surface); color:var(--muted); border-radius:6px;
+        width:40px; height:40px; min-height:40px; display:inline-flex; align-items:center; justify-content:center}
+      .iconbtn:hover{color:var(--text); border-color:var(--border-strong); background:var(--surface-2)}
+
+      nav.tabbar{display:none}
+      @media (max-width:760px){
+        nav.mainnav{display:none}
+        .brand span.bname{display:none}
+        nav.tabbar{
+          display:flex; position:fixed; left:0; right:0; bottom:0; z-index:50;
+          background:var(--surface); border-top:1px solid var(--border-strong);
+          padding:4px 6px calc(4px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)));
+        }
+        nav.tabbar button{
+          flex:1; border:0; background:transparent; color:var(--muted);
+          display:flex; flex-direction:column; align-items:center; gap:2px;
+          font-size:11px; font-weight:500; padding:6px 2px; min-height:52px; border-top:2px solid transparent;
+        }
+        nav.tabbar button[aria-current="page"]{color:var(--text); font-weight:600}
+        nav.tabbar button[aria-current="page"] svg{color:var(--primary)}
+        body{padding-bottom:calc(80px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+      }
+
+      main{padding:22px 0 44px}
+      .view{display:none; flex-direction:column; gap:18px}
+      .view.active{display:flex}
+      .page-intro{font-size:14.5px; color:var(--muted); max-width:640px; margin-top:4px}
+
+      .btn{
+        display:inline-flex; align-items:center; justify-content:center; gap:7px;
+        border-radius:6px; border:1px solid transparent; font-weight:600; font-size:14.5px;
+        padding:9px 16px; min-height:42px; text-decoration:none;
+      }
+      .btn-primary{background:var(--primary); color:var(--on-primary)}
+      .btn-primary:hover{background:var(--primary-hover)}
+      .btn-outline{background:var(--surface); border-color:var(--border-strong); color:var(--text)}
+      .btn-outline:hover{background:var(--surface-2)}
+      .btn-danger-ghost{background:transparent; border-color:var(--border); color:var(--danger)}
+      .btn-danger{background:var(--danger); color:#fff}
+      .btn-sm{min-height:38px; padding:6px 12px; font-size:13.5px; border-radius:6px}
+      .btn[disabled]{opacity:.55; cursor:not-allowed}
+
+      .card{background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); box-shadow:var(--shadow); padding:18px 20px}
+      .card h2{font-size:16px; font-weight:600}
+      .card .sub{color:var(--muted); font-size:13.5px; margin-top:3px; line-height:1.5}
+      .grid-stats{display:grid; grid-template-columns:repeat(4,1fr); gap:0; background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); overflow:hidden}
+      @media (max-width:760px){.grid-stats{grid-template-columns:repeat(2,1fr)}}
+      .stat{padding:14px 16px; border-right:1px solid var(--border)}
+      .stat:last-child{border-right:0}
+      @media (max-width:760px){.stat{border-bottom:1px solid var(--border)}}
+      .stat .lab{font-size:12.5px; color:var(--muted); font-weight:500}
+      .stat .val{font-family:"IBM Plex Mono",monospace; font-size:23px; font-weight:600; margin-top:2px}
+      .stat .sub{font-size:12px; color:var(--faint); margin-top:1px}
+      .grid-2{display:grid; grid-template-columns:1fr 1fr; gap:14px}
+      @media (max-width:860px){.grid-2{grid-template-columns:1fr}}
+
+      .badge{display:inline-flex; align-items:center; gap:5px; border-radius:4px; padding:2px 8px; font-size:12px; font-weight:600; white-space:nowrap; border:1px solid transparent}
+      .badge-ok{background:var(--ok-soft); color:var(--ok); border-color:color-mix(in srgb,var(--ok) 25%,transparent)}
+      .badge-warn{background:var(--warn-soft); color:var(--warn); border-color:color-mix(in srgb,var(--warn) 25%,transparent)}
+      .badge-alert{background:var(--alert-soft); color:var(--alert)}
+      .badge-danger{background:var(--danger-soft); color:var(--danger); border-color:color-mix(in srgb,var(--danger) 25%,transparent)}
+      .badge-neutral{background:var(--surface-2); color:var(--muted); border-color:var(--border)}
+      .dot{width:8px; height:8px; border-radius:50%; flex:none}
+
+      .bar{position:relative; height:8px; border-radius:4px; background:var(--track); margin:20px 0 6px}
+      .bar-fill{position:absolute; inset:0 auto 0 0; border-radius:4px; transition:width .3s ease}
+      .bar-mark{position:absolute; top:-3px; bottom:-3px; width:1px; background:var(--border-strong)}
+      .bar-mark span{position:absolute; top:-17px; left:50%; transform:translateX(-50%); font-size:10.5px; font-weight:500; color:var(--faint); white-space:nowrap}
+      .thresholds{display:flex; flex-wrap:wrap; gap:4px 18px; margin-top:9px; font-size:12.5px; color:var(--muted)}
+      .thresholds b{color:var(--text); font-family:"IBM Plex Mono",monospace; font-weight:600; font-size:12.5px}
+      .thresholds .hit{color:var(--danger); font-weight:600}
+      .thresholds .hit b{color:var(--danger)}
+      .counts-line{font-size:12.5px; font-weight:500; display:inline-flex; align-items:center; gap:6px; color:var(--muted)}
+      .counts-line svg{flex:none; opacity:.7}
+
+      .explain{font-size:13px; color:var(--muted); border-top:1px solid var(--border); padding-top:12px; margin-top:14px; line-height:1.55}
+      .explain strong{color:var(--text); font-weight:600}
+      .global-card{background:var(--primary-soft); border-color:color-mix(in srgb,var(--primary) 22%,var(--border))}
+      @media (prefers-color-scheme: dark){.global-card{background:var(--surface)}}
+      .kicker{font-size:13px; font-weight:600; color:var(--muted); margin-bottom:2px}
+      .big-pct{font-family:"IBM Plex Mono",monospace; font-size:30px; font-weight:600}
+
+      .subj-grid{display:grid; grid-template-columns:1fr 1fr; gap:14px}
+      @media (max-width:860px){.subj-grid{grid-template-columns:1fr}}
+      .subj-head{display:flex; align-items:flex-start; gap:9px}
+      .subj-head h3{font-size:15.5px; font-weight:600}
+      .subj-meta{font-size:12.5px; color:var(--muted); margin-top:2px}
+      .subj-nums{display:grid; grid-template-columns:repeat(3,1fr); gap:0; margin-top:14px; border-top:1px solid var(--border); border-bottom:1px solid var(--border)}
+      .subj-nums .n{padding:9px 10px 9px 0}
+      .subj-nums .n .l{font-size:11.5px; color:var(--muted); font-weight:500}
+      .subj-nums .n .v{font-family:"IBM Plex Mono",monospace; font-weight:600; font-size:15px; margin-top:1px}
+      .pace-line{font-size:13px; margin-top:11px; line-height:1.5}
+      .card-actions{display:flex; flex-wrap:wrap; gap:7px; margin-top:14px; align-items:center}
+      .ghostbtn{border:1px solid var(--border); background:var(--surface); color:var(--muted); border-radius:6px; padding:6px 11px; font-weight:500; font-size:13px; min-height:38px; display:inline-flex; align-items:center; gap:6px}
+      .ghostbtn:hover{color:var(--text); border-color:var(--border-strong); background:var(--surface-2)}
+      .ghostbtn.danger:hover{color:var(--danger); border-color:var(--danger); background:var(--danger-soft)}
+
+      .abs-row{display:flex; align-items:center; gap:11px; padding:11px 2px; border-bottom:1px solid var(--border)}
+      .abs-row:last-child{border-bottom:0}
+      .abs-main{flex:1; min-width:0}
+      .abs-main .t{font-weight:600; font-size:14.5px; overflow-wrap:anywhere}
+      .abs-main .d{font-size:12.5px; color:var(--muted)}
+      .abs-hours{font-family:"IBM Plex Mono",monospace; font-weight:600; font-size:15px; white-space:nowrap}
+      .tag{font-size:11px; font-weight:600; border-radius:4px; padding:2px 7px; white-space:nowrap}
+      .tag-just{background:var(--ok-soft); color:var(--ok)}
+      .tag-unjust{background:var(--surface-2); color:var(--muted)}
+      select,input[type="text"],input[type="password"],input[type="number"],input[type="date"],textarea{
+        font:inherit; font-size:15px; color:var(--text); background:var(--surface); border:1px solid var(--border-strong);
+        border-radius:6px; padding:9px 11px; width:100%;
+      }
+      select:focus,input:focus,textarea:focus{border-color:var(--primary); outline:2px solid color-mix(in srgb,var(--primary) 25%,transparent); outline-offset:0}
+      textarea{resize:vertical; min-height:64px}
+      label.flabel{display:block; font-size:13px; font-weight:600; margin-bottom:5px}
+      .field{margin-bottom:15px}
+      .field .hint{font-size:12.5px; color:var(--muted); margin-top:5px; line-height:1.5}
+
+      .pace-grid{display:grid; grid-template-columns:1fr 1fr; gap:1px; background:var(--border); border:1px solid var(--border); border-radius:var(--radius); overflow:hidden; margin-top:14px}
+      @media (max-width:860px){.pace-grid{grid-template-columns:1fr}}
+      .pace-item{background:var(--surface); padding:13px 15px}
+      .pace-item .t{font-weight:600; font-size:14px; margin-bottom:8px}
+      .pace-stats{display:grid; grid-template-columns:repeat(3,1fr); gap:8px}
+      .pace-stats .l{font-size:11px; color:var(--muted); font-weight:500}
+      .pace-stats .v{font-family:"IBM Plex Mono",monospace; font-weight:600; font-size:13.5px; margin-top:1px}
+
+      .auth-wrap{min-height:100dvh; display:flex; align-items:flex-start; justify-content:center; padding:56px 16px calc(24px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)))}
+      @media (max-width:600px){.auth-wrap{padding-top:28px}}
+      .auth-card{width:100%; max-width:400px; background:var(--surface); border:1px solid var(--border-strong); border-radius:10px; padding:26px 24px}
+      .auth-card h1{font-size:21px; font-weight:600}
+      .auth-logo{display:flex; align-items:center; gap:9px; margin-bottom:20px; font-weight:600; font-size:15px; padding-bottom:16px; border-bottom:1px solid var(--border)}
+      .seg{display:flex; border:1px solid var(--border-strong); border-radius:6px; padding:2px; gap:2px; margin:16px 0 18px}
+      .seg button{flex:1; border:0; background:transparent; border-radius:4px; font-weight:500; font-size:14px; color:var(--muted); min-height:38px}
+      .seg button[aria-pressed="true"]{background:var(--surface-2); color:var(--text); font-weight:600}
+      .form-error{display:none; background:var(--danger-soft); color:var(--danger); border:1px solid color-mix(in srgb,var(--danger) 25%,transparent); border-radius:6px; padding:9px 11px; font-size:13.5px; font-weight:500; margin-bottom:14px}
+      .form-error.show{display:block}
+      .auth-note{font-size:12.5px; color:var(--muted); margin-top:16px; line-height:1.55}
+
+      .setting-row{display:flex; align-items:flex-start; justify-content:space-between; gap:16px; padding:15px 0; border-bottom:1px solid var(--border)}
+      .setting-row:last-child{border-bottom:0; padding-bottom:2px}
+      .setting-row .t{font-weight:600; font-size:14.5px}
+      .setting-row .d{font-size:13px; color:var(--muted); margin-top:2px; max-width:540px; line-height:1.55}
+      .pill-group{display:flex; flex-wrap:wrap; gap:6px; flex:none}
+      @media (max-width:760px){
+        .setting-row{flex-direction:column; gap:9px}
+        .setting-row .d{max-width:none}
+        .pill-group{width:100%}
+      }
+      .pill{border:1px solid var(--border-strong); background:var(--surface); color:var(--muted); border-radius:6px; padding:8px 13px; font-weight:500; font-size:13.5px; min-height:40px}
+      .pill:hover{color:var(--text); background:var(--surface-2)}
+      .pill[aria-pressed="true"]{background:var(--primary); border-color:var(--primary); color:var(--on-primary); font-weight:600}
+
+      .modal-back{position:fixed; inset:0; z-index:80; background:rgba(15,17,20,.52); display:none; align-items:flex-end; justify-content:center; padding:0}
+      .modal-back.open{display:flex}
+      .modal{background:var(--surface); width:100%; max-width:520px; max-height:92dvh; overflow:auto; border-radius:10px 10px 0 0; padding:22px 20px calc(20px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+      @media (min-width:640px){.modal-back{align-items:center; padding:20px}.modal{border-radius:10px; padding-bottom:22px}}
+      .modal h2{font-size:18px; font-weight:600; margin-bottom:4px}
+      .modal .sub{color:var(--muted); font-size:13.5px; margin-bottom:18px; line-height:1.5}
+      .modal-actions{display:flex; gap:8px; justify-content:flex-end; margin-top:20px; flex-wrap:wrap}
+      .switch-row{display:flex; align-items:center; justify-content:space-between; gap:14px; border:1px solid var(--border); border-radius:6px; padding:11px 13px}
+      .switch-row .t{font-weight:600; font-size:14px}
+      .switch-row .d{font-size:12.5px; color:var(--muted)}
+      .switch{position:relative; width:50px; height:28px; flex:none; margin-top:2px}
+      .switch input{position:absolute; opacity:0; width:100%; height:100%; margin:0; cursor:pointer}
+      .switch .track{position:absolute; inset:0; background:var(--surface-3); border-radius:999px; transition:background .15s; pointer-events:none}
+      .switch .track::after{content:""; position:absolute; top:3px; left:3px; width:22px; height:22px; border-radius:50%; background:#fff; box-shadow:0 1px 2px rgba(0,0,0,.25); transition:left .15s}
+      .switch input:checked + .track{background:var(--primary)}
+      .switch input:checked + .track::after{left:25px}
+      .switch input:focus-visible + .track{outline:2px solid var(--primary); outline-offset:2px}
+      .colors{display:flex; flex-wrap:wrap; gap:9px}
+      .color-dot{width:40px; height:40px; min-height:40px; border-radius:50%; border:2px solid transparent; cursor:pointer; padding:0}
+      .color-dot[aria-pressed="true"]{border-color:var(--text); box-shadow:0 0 0 2px var(--surface) inset}
+
+      #toast{position:fixed; left:50%; transform:translateX(-50%) translateY(12px); bottom:calc(92px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+        background:#22252a; color:#f2f2f0; font-weight:500; font-size:14px; border-radius:6px; padding:11px 16px;
+        opacity:0; pointer-events:none; transition:opacity .2s, transform .2s; z-index:120; max-width:calc(100vw - 32px); text-align:center; box-shadow:0 4px 16px rgba(0,0,0,.22)}
+      @media (min-width:761px){#toast{bottom:24px}}
+      #toast.show{opacity:1; transform:translateX(-50%) translateY(0); pointer-events:auto}
+
+      .empty{border:1px dashed var(--border-strong); border-radius:var(--radius); padding:30px 20px; text-align:center; color:var(--muted); background:var(--surface)}
+      .empty h3{color:var(--text); font-size:16px; font-weight:600; margin-bottom:6px}
+      .empty p{font-size:14px; line-height:1.55; max-width:520px; margin:0 auto}
+      .section-head{display:flex; align-items:flex-end; justify-content:space-between; gap:12px; flex-wrap:wrap}
+      .section-head h2{font-size:18px; font-weight:600}
+      .section-head>div:first-child h2{font-size:20px}
+      .fab-row{display:flex; gap:8px; flex-wrap:wrap}
+      .hidden{display:none !important}
+      .sched-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:10px}
+      @media(max-width:860px){.sched-grid{grid-template-columns:1fr}}
+      .sched-day{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:12px}
+      .sched-day h3{font-size:14px;margin-bottom:8px}
+      .class-blk{border:1px solid var(--border);border-left:4px solid var(--primary);border-radius:6px;padding:9px 10px;margin-bottom:8px;background:var(--surface-2)}
+      .class-blk.now{outline:2px solid var(--primary);background:var(--primary-soft)}
+      .class-blk.practica{border-left-color:var(--warn)}
+      .class-blk .tm{font-family:"IBM Plex Mono",monospace;font-size:12px;color:var(--muted)}
+      .class-blk .nm{font-weight:600;font-size:14px;line-height:1.35}
+      .class-blk .mt{font-size:12.5px;color:var(--muted)}
+      .qa-row{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+      .qa-row button{min-height:40px}
+      .notice{border:1px solid var(--border-strong);border-radius:8px;padding:11px 13px;background:var(--surface);display:flex;gap:10px;align-items:flex-start;font-size:14px}
+      .notice.warn{background:var(--warn-soft)} .notice.danger{background:var(--danger-soft)}
+      .sim-box{background:var(--surface-2);border:1px solid var(--border);border-radius:8px;padding:12px;margin-top:12px}
+      .timeline{position:relative}
+      .nowline{font-size:12px;font-weight:700;color:var(--danger)}
+      .task-row{display:flex;gap:10px;align-items:flex-start;padding:10px 2px;border-bottom:1px solid var(--border)}
+      .pomo{font-family:"IBM Plex Mono",monospace;font-size:42px;font-weight:700;text-align:center}
+
+      /* === Intuitivo: jerarquía clara, lenguaje llano === */
+      .hero-status{border-radius:10px;padding:18px 20px;border:1px solid var(--border);display:flex;gap:16px;align-items:flex-start}
+      .hero-status.ok{background:var(--ok-soft);border-color:color-mix(in srgb,var(--ok) 28%,var(--border))}
+      .hero-status.warn{background:var(--warn-soft);border-color:color-mix(in srgb,var(--warn) 28%,var(--border))}
+      .hero-status.danger{background:var(--danger-soft);border-color:color-mix(in srgb,var(--danger) 28%,var(--border))}
+      .hero-status .ico{width:44px;height:44px;border-radius:50%;background:var(--surface);display:flex;align-items:center;justify-content:center;font-size:22px;flex:none;border:1px solid var(--border)}
+      .hero-status h2{font-size:19px;line-height:1.3}
+      .hero-status p{color:var(--muted);font-size:14px;margin-top:4px;line-height:1.5}
+      .hero-status p strong{color:var(--text)}
+      .quick-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+      @media(max-width:560px){.quick-grid{grid-template-columns:1fr}}
+      .quick-btn{display:flex;align-items:center;gap:12px;text-align:left;background:var(--surface);border:1px solid var(--border-strong);border-radius:10px;padding:14px 16px;cursor:pointer;width:100%}
+      .quick-btn:hover{background:var(--surface-2)}
+      .quick-btn .qb-ico{width:40px;height:40px;border-radius:8px;background:var(--primary);color:var(--on-primary);display:flex;align-items:center;justify-content:center;font-size:20px;flex:none}
+      .quick-btn.secondary .qb-ico{background:var(--surface-2);color:var(--text);border:1px solid var(--border)}
+      .quick-btn b{display:block;font-size:15px}
+      .quick-btn span{font-size:13px;color:var(--muted)}
+      .steps{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+      @media(max-width:700px){.steps{grid-template-columns:1fr}}
+      .step{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:14px}
+      .step .num{width:28px;height:28px;border-radius:50%;background:var(--primary);color:var(--on-primary);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:14px;margin-bottom:8px}
+      .step b{font-size:14px}.step p{font-size:13px;color:var(--muted);margin-top:3px;line-height:1.5}
+      .remaining-hero{display:flex;align-items:baseline;gap:8px;margin:14px 0 2px}
+      .remaining-hero .big{font-family:"IBM Plex Mono",monospace;font-size:34px;font-weight:700;line-height:1}
+      .remaining-hero .lab{font-size:14px;color:var(--muted)}
+      .simple-bar{height:10px;background:var(--track);border-radius:99px;overflow:hidden;margin:12px 0 6px}
+      .simple-bar i{display:block;height:100%;border-radius:99px}
+      .bar-legend{display:flex;justify-content:space-between;font-size:12.5px;color:var(--muted)}
+      details.more{margin-top:12px;border-top:1px solid var(--border);padding-top:10px}
+      details.more summary{cursor:pointer;font-size:13.5px;font-weight:600;color:var(--primary);list-style:none;min-height:32px;display:flex;align-items:center}
+      details.more summary::-webkit-details-marker{display:none}
+      .fab{position:fixed;right:16px;bottom:calc(84px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));z-index:60;background:var(--primary);color:var(--on-primary);border:0;border-radius:999px;padding:14px 18px;font-weight:700;font-size:15px;box-shadow:0 6px 20px rgba(0,0,0,.22);display:none;align-items:center;gap:8px}
+      @media(max-width:760px){.fab{display:inline-flex}}
+      @media(min-width:761px){.fab{bottom:24px;display:inline-flex}}
+      .hour-presets,.just-presets{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+      .preset{border:1px solid var(--border-strong);background:var(--surface);border-radius:999px;padding:8px 14px;font-weight:600;font-size:14px;min-height:40px;cursor:pointer}
+      .preset[aria-pressed="true"]{background:var(--primary);color:var(--on-primary);border-color:var(--primary)}
+      .just-presets .preset{flex:1;border-radius:8px;padding:12px}
+      .just-presets .preset small{display:block;font-weight:400;font-size:12px;opacity:.85;margin-top:2px}
+      .search-subj{width:100%}
+      .filter-chips{display:flex;gap:8px;flex-wrap:wrap}
+      .chip{border:1px solid var(--border-strong);background:var(--surface);border-radius:999px;padding:8px 14px;font-size:13.5px;font-weight:600;cursor:pointer;min-height:40px}
+      .chip[aria-pressed="true"]{background:var(--text);color:var(--bg);border-color:var(--text)}
+      @media (prefers-reduced-motion: reduce){*{transition:none !important}}
+    </style>
+  </head>
+  <body>
+
+    <!-- ============ AUTH ============ -->
+    <div id="authView" class="auth-wrap hidden">
+      <div class="auth-card">
+        <div class="auth-logo">
+          <svg width="34" height="34" viewBox="0 0 32 32" aria-hidden="true"><rect x="2" y="4" width="28" height="26" rx="5" fill="#1e3d59"/><path d="M2 11h28" stroke="white" stroke-width="2.5"/><path d="M10.5 20.5l3.5 3.5 7-7.5" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>
+          <span>Control de Faltas</span>
+        </div>
+        <h1 id="authTitle">Iniciar sesión</h1>
+        <p class="sub" style="color:var(--muted); margin-top:4px" id="authSub">Tus asignaturas y faltas, tal como las dejaste.</p>
+        <div class="seg" role="group" aria-label="Entrar o crear cuenta">
+          <button type="button" id="segLogin" aria-pressed="true">Entrar</button>
+          <button type="button" id="segRegister" aria-pressed="false">Crear cuenta</button>
+        </div>
+        <div class="form-error" id="authError" role="alert"></div>
+        <form id="authForm" autocomplete="off">
+          <div class="field">
+            <label class="flabel" for="authUser">Usuario</label>
+            <input type="text" id="authUser" placeholder="Tu usuario" autocomplete="username" required />
+          </div>
+          <div class="field">
+            <label class="flabel" for="authPass">Contraseña</label>
+            <input type="password" id="authPass" placeholder="Tu contraseña" autocomplete="current-password" required />
+          </div>
+          <button class="btn btn-primary" type="submit" id="authSubmit" style="width:100%">Entrar</button>
+        </form>
+        <button class="btn btn-outline" type="button" id="demoBtn" style="width:100%;margin-top:12px">Entrar con el usuario de demostración</button>
+        <p class="auth-note">Los datos quedan en este navegador. Si cambias de móvil u ordenador, exporta antes una copia desde Ajustes.</p>
+      </div>
+    </div>
+
+    <!-- ============ APP ============ -->
+    <div id="appView" class="hidden">
+      <header class="topbar">
+        <div class="wrap topbar-in">
+          <div class="brand">
+            <svg width="26" height="26" viewBox="0 0 32 32" aria-hidden="true"><rect x="2" y="4" width="28" height="26" rx="5" fill="#1e3d59"/><path d="M2 11h28" stroke="white" stroke-width="2.5"/><path d="M10.5 20.5l3.5 3.5 7-7.5" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>
+            <span class="bname">Control de Faltas</span>
+          </div>
+          <nav class="mainnav" aria-label="Principal">
+            <button type="button" data-nav="panel">Panel</button>
+            <button type="button" data-nav="horario">Horario</button>
+            <button type="button" data-nav="agenda">Agenda</button>
+            <button type="button" data-nav="asignaturas">Asignaturas</button>
+            <button type="button" data-nav="historial">Historial</button>
+            <button type="button" data-nav="ajustes">Ajustes</button>
+          </nav>
+          <div class="topbar-right">
+            <span class="badge badge-neutral" id="courseBadge"></span>
+            <span class="userchip"><span class="avatar" id="avatarInit">?</span><span id="userName"></span></span>
+            <button class="iconbtn" type="button" id="logoutBtn" aria-label="Cerrar sesión" title="Cerrar sesión">
+              <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <main class="wrap">
+        <section class="view" id="view-panel" aria-label="Panel"></section>
+        <section class="view" id="view-horario" aria-label="Horario"></section>
+        <section class="view" id="view-agenda" aria-label="Agenda"></section>
+        <section class="view" id="view-asignaturas" aria-label="Asignaturas"></section>
+        <section class="view" id="view-historial" aria-label="Historial"></section>
+        <section class="view" id="view-ajustes" aria-label="Ajustes"></section>
+        <section class="view" id="view-detalle" aria-label="Detalle de asignatura"></section>
+      </main>
+
+      <nav class="tabbar" aria-label="Principal">
+        <button type="button" data-nav="panel">
+          <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>
+          Panel
+        </button>
+        <button type="button" data-nav="horario">
+          <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+          Horario
+        </button>
+        <button type="button" data-nav="asignaturas">
+          <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+          Asignaturas
+        </button>
+        <button type="button" data-nav="historial">
+          <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/></svg>
+          Historial
+        </button>
+        <button type="button" data-nav="agenda">
+          <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+          Agenda
+        </button>
+        <button type="button" data-nav="ajustes">
+          <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+          Ajustes
+        </button>
+      </nav>
+      <button type="button" class="fab" id="fabAdd" aria-label="Apuntar una falta rápidamente">＋ Apuntar falta</button>
+    </div>
+
+    <!-- ============ MODAL: ASIGNATURA ============ -->
+    <div class="modal-back" id="subjectModal" role="dialog" aria-modal="true" aria-labelledby="subjectModalTitle">
+      <div class="modal">
+        <h2 id="subjectModalTitle">Nueva asignatura</h2>
+        <p class="sub" id="subjectModalSub"></p>
+        <form id="subjectForm">
+          <div class="field">
+            <label class="flabel" for="subjName">Nombre de la asignatura</label>
+            <input type="text" id="subjName" placeholder="Ej.: Instalaciones de radiocomunicaciones" maxlength="80" required />
+          </div>
+          <div class="field">
+            <label class="flabel" for="subjHours">Horas semanales</label>
+            <input type="number" id="subjHours" min="0.5" max="40" step="0.5" placeholder="Ej.: 6" required />
+            <p class="hint" id="subjHoursHint"></p>
+          </div>
+          <div class="field">
+            <label class="flabel" for="subjGlobal">Situación en el cómputo global</label>
+            <select id="subjGlobal">
+              <option value="">Normal · cuenta en el cómputo global</option>
+              <option value="pendiente">Pendiente de otro curso · excluida del global</option>
+              <option value="convalidado">Convalidada · excluida del global</option>
+              <option value="renuncia">Con renuncia · excluida del global</option>
+              <option value="fct">FCT · no computa como horas en el centro</option>
+            </select>
+            <p class="hint">En FP, el denominador global solo suma las horas en el centro de los módulos en curso: los pendientes, convalidados, con renuncia y la FCT quedan fuera (art. 18.2).</p>
+          </div>
+          <div class="field">
+            <label class="flabel" for="subjPct">Umbral de pérdida de evaluación continua de esta asignatura</label>
+            <select id="subjPct">
+              <option value="">Usar el umbral general de Ajustes</option>
+              <option value="10">10 % de sus horas</option>
+              <option value="15">15 % de sus horas</option>
+              <option value="20">20 % de sus horas</option>
+              <option value="25">25 % de sus horas</option>
+            </select>
+            <p class="hint">Lo fija tu centro para cada asignatura. Si tu centro usa uno distinto para esta, elígelo aquí; si no, deja el general.</p>
+          </div>
+          <div class="field">
+            <label class="flabel" for="subjDualU">Doble límite (opcional) — % de injustificadas</label>
+            <input type="number" id="subjDualU" min="1" max="50" step="1" placeholder="Ej.: 15 — patrón extendido en FP: 15 % injustificadas" />
+            <p class="hint">Si rellenas los dos campos siguientes, mandan los dos límites a la vez y se pierde la continua al superar cualquiera. El patrón más extendido en FP es 15 % injustificadas / 20 % totales. Déjalos vacíos para usar solo el % único de arriba (25 % por defecto en tu grado, no es norma universal).</p>
+          </div>
+          <div class="field">
+            <label class="flabel" for="subjDualT">Doble límite (opcional) — % de totales</label>
+            <input type="number" id="subjDualT" min="1" max="50" step="1" placeholder="Ej.: 20" />
+          </div>
+          <div class="field">
+            <label class="flabel" for="subjPrac">Límite distinto para prácticas (opcional, %)</label>
+            <input type="number" id="subjPrac" min="1" max="100" step="1" placeholder="Ej.: 10 — solo si tu centro exige más asistencia a prácticas" />
+            <p class="hint">Se aplica a las horas de falta marcadas como «Práctica / taller» sobre el total del módulo. Déjalo vacío si no aplica.</p>
+          </div>
+          <div class="field">
+            <span class="flabel" id="colorLabel">Color</span>
+            <div class="colors" id="subjColors" role="group" aria-labelledby="colorLabel"></div>
+          </div>
+          <div class="modal-actions">
+            <button type="button" class="btn btn-outline" data-close>Cancelar</button>
+            <button type="submit" class="btn btn-primary">Guardar asignatura</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- ============ MODAL: FALTA ============ -->
+    <div class="modal-back" id="absenceModal" role="dialog" aria-modal="true" aria-labelledby="absenceModalTitle">
+      <div class="modal">
+        <h2 id="absenceModalTitle">Apuntar falta</h2>
+        <p class="sub">Solo 3 cosas: qué asignatura, qué día y cuántas horas. Tardas 10 segundos.</p>
+        <form id="absenceForm">
+          <div class="field">
+            <label class="flabel" for="absSubject">1 · ¿De qué asignatura?</label>
+            <select id="absSubject" required></select>
+          </div>
+          <div class="field">
+            <label class="flabel" for="absDate">2 · ¿Qué día faltaste?</label>
+            <input type="date" id="absDate" required />
+            <div class="hour-presets" id="datePresets">
+              <button type="button" class="preset" data-date-preset="today">Hoy</button>
+              <button type="button" class="preset" data-date-preset="yesterday">Ayer</button>
+            </div>
+          </div>
+          <div class="field">
+            <label class="flabel" for="absHours">3 · ¿Cuántas horas?</label>
+            <div class="hour-presets" id="hourPresets">
+              <button type="button" class="preset" data-hours="1">1 h</button>
+              <button type="button" class="preset" data-hours="2">2 h</button>
+              <button type="button" class="preset" data-hours="3">3 h</button>
+              <button type="button" class="preset" data-hours="4">4 h</button>
+              <button type="button" class="preset" data-hours="6">6 h · día</button>
+            </div>
+            <input type="number" id="absHours" min="0.5" max="24" step="0.5" value="1" required style="margin-top:10px" />
+            <p class="hint" id="absHoursHint"></p>
+          </div>
+          <div class="field">
+            <span class="flabel">¿Está justificada?</span>
+            <div class="just-presets" id="justPresets">
+              <button type="button" class="preset" data-just="0" aria-pressed="true">Sin justificar<small>Cuenta para todo</small></button>
+              <button type="button" class="preset" data-just="1" aria-pressed="false">Justificada ✓<small>Con justificante entregado</small></button>
+            </div>
+            <input type="checkbox" id="absJustified" class="hidden" tabindex="-1" aria-hidden="true" />
+            <p class="hint" id="absJustHint">Márcala si ya la has justificado.</p>
+          </div>
+          <div class="field">
+            <label class="flabel" for="absType">Tipo de sesión</label>
+            <select id="absType"><option value="teoria">Teoría / aula</option><option value="practica">Práctica / taller</option><option value="fct">FCT / empresa</option></select>
+          </div>
+          <div class="field">
+            <label class="flabel" for="absJustStatus">Estado del justificante</label>
+            <select id="absJustStatus"><option value="pendiente">Pendiente de entregar</option><option value="entregado">Entregado, esperando respuesta</option><option value="aceptado">Aceptado</option><option value="no">No aplica / sin justificar</option></select>
+            <p class="hint" id="absDeadlineHint">El plazo se cuenta desde la falta según tu ajuste (por defecto 48 h; configurable en Ajustes: 24 / 48 / 72 h). No es universal: depende del reglamento de tu centro.</p>
+          </div>
+          <div class="field">
+            <label class="flabel" for="absNote">Nota (opcional)</label>
+            <textarea id="absNote" maxlength="500" placeholder="Motivo, avisos del profesor…"></textarea>
+          </div>
+          <div class="modal-actions">
+            <button type="button" class="btn btn-outline" data-close>Cancelar</button>
+            <button type="submit" class="btn btn-primary">Guardar falta</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- ============ MODAL: CLASE DE HORARIO ============ -->
+    <div class="modal-back" id="schedModal" role="dialog" aria-modal="true" aria-labelledby="schedModalTitle"><div class="modal">
+      <h2 id="schedModalTitle">Clase del horario</h2><p class="sub">Una sesión semanal real: día, hora, aula y profesor. Desde aquí luego apuntas la falta en 1 toque.</p>
+      <form id="schedForm">
+        <div class="field"><label class="flabel" for="schSubject">Módulo / asignatura</label><select id="schSubject" required></select></div>
+        <div class="field"><label class="flabel" for="schDay">Día</label><select id="schDay"><option value="1">Lunes</option><option value="2">Martes</option><option value="3">Miércoles</option><option value="4">Jueves</option><option value="5">Viernes</option></select></div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px"><div class="field"><label class="flabel" for="schStart">Empieza</label><input type="time" id="schStart" required value="08:30" /></div><div class="field"><label class="flabel" for="schEnd">Termina</label><input type="time" id="schEnd" required value="09:25" /></div></div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px"><div class="field"><label class="flabel" for="schRoom">Aula / taller</label><input type="text" id="schRoom" maxlength="40" placeholder="Ej.: Taller 2 · Aula 204" /></div><div class="field"><label class="flabel" for="schTeacher">Profesor/a</label><input type="text" id="schTeacher" maxlength="60" placeholder="Nombre" /></div></div>
+        <div class="field"><label class="flabel" for="schType">Tipo</label><select id="schType"><option value="teoria">Teoría / aula</option><option value="practica">Práctica / taller</option><option value="fct">FCT / empresa</option></select></div>
+        <div class="modal-actions"><button type="button" class="btn btn-outline" data-close>Cancelar</button><button type="submit" class="btn btn-primary">Guardar clase</button></div>
+      </form></div></div>
+
+    <!-- ============ MODAL: TAREA / EXAMEN ============ -->
+    <div class="modal-back" id="taskModal" role="dialog" aria-modal="true" aria-labelledby="taskModalTitle"><div class="modal">
+      <h2 id="taskModalTitle">Tarea, entrega o examen</h2><p class="sub">Anótalo aquí aunque venga de Classroom o de clase: queda en tu agenda local, sin sincronización externa.</p>
+      <form id="taskForm">
+        <div class="field"><label class="flabel" for="taskTitle">Qué es</label><input type="text" id="taskTitle" maxlength="100" required placeholder="Ej.: Memoria práctica 3 · Examen tema 4" /></div>
+        <div class="field"><label class="flabel" for="taskSubject">Módulo</label><select id="taskSubject"></select></div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px"><div class="field"><label class="flabel" for="taskKind">Tipo</label><select id="taskKind"><option value="tarea">Tarea</option><option value="entrega">Entrega / memoria</option><option value="examen">Examen</option></select></div><div class="field"><label class="flabel" for="taskDate">Fecha</label><input type="date" id="taskDate" required /></div></div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px"><div class="field"><label class="flabel" for="taskWeight">Peso en la nota (%)</label><input type="number" id="taskWeight" min="0" max="100" step="1" placeholder="Opcional" /></div><div class="field"><label class="flabel" for="taskPrio">Prioridad</label><select id="taskPrio"><option value="normal">Normal</option><option value="alta">Alta</option><option value="baja">Baja</option></select></div></div>
+        <div class="modal-actions"><button type="button" class="btn btn-outline" data-close>Cancelar</button><button type="submit" class="btn btn-primary">Guardar</button></div>
+      </form></div></div>
+
+    <!-- ============ MODAL: NOTA ============ -->
+    <div class="modal-back" id="gradeModal" role="dialog" aria-modal="true" aria-labelledby="gradeModalTitle"><div class="modal">
+      <h2 id="gradeModalTitle">Nota de una prueba</h2><p class="sub">Con su peso, la app calcula tu media, los puntos ya asegurados y qué nota necesitas en lo que queda para llegar al 5.</p>
+      <form id="gradeForm">
+        <div class="field"><label class="flabel" for="gradeName">Prueba</label><input type="text" id="gradeName" maxlength="80" required placeholder="Ej.: Parcial 1 · Práctica 2" /></div>
+        <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px"><div class="field"><label class="flabel" for="gradeScore">Nota (0–10)</label><input type="number" id="gradeScore" min="0" max="10" step="0.1" required /></div><div class="field"><label class="flabel" for="gradeWeight">Peso (%)</label><input type="number" id="gradeWeight" min="1" max="100" step="1" required placeholder="30" /></div><div class="field"><label class="flabel" for="gradeMin">Nota mínima</label><input type="number" id="gradeMin" min="0" max="10" step="0.5" placeholder="Ej.: 4" /></div></div>
+        <div class="modal-actions"><button type="button" class="btn btn-outline" data-close>Cancelar</button><button type="submit" class="btn btn-primary">Guardar nota</button></div>
+      </form></div></div>
+
+    <!-- ============ MODAL: CONFIRMAR ============ -->
+    <div class="modal-back" id="confirmModal" role="alertdialog" aria-modal="true" aria-labelledby="confirmTitle" aria-describedby="confirmText">
+      <div class="modal" style="max-width:440px">
+        <h2 id="confirmTitle">¿Seguro?</h2>
+        <p class="sub" id="confirmText" style="margin-bottom:0"></p>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-outline" data-close>Cancelar</button>
+          <button type="button" class="btn btn-danger" id="confirmYes">Eliminar</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="toast" role="status" aria-live="polite"><span id="toastMsg"></span> <button type="button" id="toastAction" class="hidden" style="background:transparent;border:0;color:inherit;font-weight:800;text-decoration:underline;min-height:36px;padding:4px 8px">Deshacer</button></div>
+    <input type="file" id="importFile" accept="application/json,.json" class="hidden" />
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script>
+    "use strict";
+    /* ================= Normativa y configuración =================
+       TRES contadores separados y etiquetados, nunca mezclados:
+
+       1) POR ASIGNATURA — pérdida de evaluación continua de esa asignatura.
+          No la fija ninguna orden autonómica: la fija cada centro.
+          En el grado del usuario es el 25 %, y es el valor por defecto.
+          Configurable: 10 %, 15 %, 20 % o 25 %, a nivel general y por asignatura.
+          Base habitual: cuentan justificadas + injustificadas (opciones:
+          solo injustificadas, o regla dual >10 % injustificadas o >umbral totales).
+          Aviso habitual: la mitad del umbral (no hay umbral legal autonómico de aviso).
+
+       2) GLOBAL — anulación de matrícula, solo faltas INJUSTIFICADAS:
+          · FP presencial: >= 20 % de las horas en el centro de todos los módulos
+            (excluidos pendientes, convalidados, con renuncia y la FCT).
+            Orden de 20 de junio de 2012, art. 18.2 (redacción de la Orden
+            de 5 de agosto de 2015). Alegaciones: 10 días naturales.
+          · Bachillerato de adultos (nocturno): >= 25 % injustificadas del total.
+            Orden de 7 de febrero de 2025, art. 37.2.
+          · Bachillerato diurno: NO hay anulación de oficio por faltas.
+            El Decreto 109/2022, art. 13, solo regula la anulación voluntaria.
+
+       3) DÍAS LECTIVOS CONSECUTIVOS con falta injustificada: 15 días
+          (FP presencial y Bachillerato nocturno). En Bachillerato diurno
+          este contador es solo informativo, sin anulación de oficio.
+
+       Todo se mide en HORAS (salvo el contador de días). */
+    var STAGES = {
+      fp: {
+        name: "Formación Profesional (presencial)", short: "FP",
+        weeks: { 1: 34, 2: 23 }, defaultStart: "2026-09-10",
+        globalPct: 20, daysLimit: 15,
+        globalCite: "Orden de 20 de junio de 2012, art. 18.2 (redacción de la Orden de 5 de agosto de 2015)"
+      },
+      bach: {
+        name: "Bachillerato diurno", short: "Bach. diurno",
+        weeks: { 1: 35, 2: 29 }, defaultStart: "2026-09-11",
+        globalPct: null, daysLimit: null,
+        globalCite: "Decreto 109/2022, art. 13: solo anulación voluntaria"
+      },
+      bachnoc: {
+        name: "Bachillerato de adultos (nocturno)", short: "Bach. nocturno",
+        weeks: { 1: 35, 2: 29 }, defaultStart: "2026-09-11",
+        globalPct: 25, daysLimit: 15,
+        globalCite: "Orden de 7 de febrero de 2025, art. 37.2"
+      }
+    };
+    var SUBJ_PCTS = [10, 15, 20, 25];
+    var BASIS = {
+      todas: "Cuentan justificadas + injustificadas",
+      injust: "Cuentan solo las injustificadas",
+      dual: "Regla dual: >10 % injustificadas o >umbral en total"
+    };
+    var EXCLUSIONS = {
+      "": null,
+      pendiente: "Pendiente · excluida del cómputo global",
+      convalidado: "Convalidada · excluida del cómputo global",
+      renuncia: "Con renuncia · excluida del cómputo global",
+      fct: "FCT · no computa como horas en el centro"
+    };
+    var COLORS = {
+      indigo: "#1e3d59", violet: "#5b4a7a", sky: "#35617e", teal: "#2f5d50",
+      emerald: "#3a6b35", amber: "#8a5a13", orange: "#9c4419", rose: "#8e3a4a"
+    };
+    var COLOR_NAMES = { indigo: "Índigo", violet: "Violeta", sky: "Azul", teal: "Verde azulado", emerald: "Verde", amber: "Ámbar", orange: "Naranja", rose: "Rosa" };
+
+    /* Festivos del calendario escolar de Extremadura 2026/27 */
+    var HOLIDAYS = {};
+    (function () {
+      function add(d) { HOLIDAYS[d] = 1; }
+      function iso(d) { var m = d.getMonth() + 1, dd = d.getDate(); return d.getFullYear() + "-" + (m < 10 ? "0" : "") + m + "-" + (dd < 10 ? "0" : "") + dd; }
+      function range(a, b) { var d = new Date(a + "T12:00:00"), e = new Date(b + "T12:00:00"); while (d <= e) { add(iso(d)); d.setDate(d.getDate() + 1); } }
+      range("2026-12-23", "2027-01-07"); range("2027-03-22", "2027-03-29");
+      ["2026-09-08","2026-10-12","2026-11-02","2026-12-07","2026-12-08","2027-01-29","2027-02-08","2027-02-09","2027-05-01"].forEach(add);
+    })();
+    function isSchoolDay(iso) {
+      var d = new Date(iso + "T12:00:00"), wd = d.getDay();
+      return wd !== 0 && wd !== 6 && !HOLIDAYS[iso];
+    }
+
+    /* ================= Almacenamiento (este navegador, como la v1) ================= */
+    var KEY = "cf_data_v1", TOKEN_KEY = "cf_token";
+    function loadData() {
+      try { var d = JSON.parse(localStorage.getItem(KEY)); if (d && d.users) return d; } catch (e) {}
+      return { users: [], subjects: [], absences: [], sessions: {}, seq: 1, schedule: [], tasks: [], grades: [], study: [] };
+    }
+    function saveData(d) { try { localStorage.setItem(KEY, JSON.stringify(d)); } catch (e) {} }
+    function hashStr(str) {
+      var h1 = 0xdeadbeef, h2 = 0x41c6ce57, i, ch;
+      for (i = 0; i < str.length; i++) { ch = str.charCodeAt(i); h1 = Math.imul(h1 ^ ch, 2654435761); h2 = Math.imul(h2 ^ ch, 1597334677); }
+      h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+      h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+      return (h2 >>> 0).toString(16) + (h1 >>> 0).toString(16);
+    }
+    function randomToken() {
+      var a = new Uint8Array(24); (window.crypto || window.msCrypto).getRandomValues(a);
+      return Array.prototype.map.call(a, function (b) { return ("0" + b.toString(16)).slice(-2); }).join("");
+    }
+
+    var DB = loadData();
+    if (!Array.isArray(DB.schedule)) DB.schedule = [];
+    if (!Array.isArray(DB.tasks)) DB.tasks = [];
+    if (!Array.isArray(DB.grades)) DB.grades = [];
+    if (!Array.isArray(DB.study)) DB.study = [];
+    if (!DB.sessions || typeof DB.sessions !== "object") DB.sessions = {};
+    if (!Array.isArray(DB.users)) DB.users = [];
+    if (!Array.isArray(DB.subjects)) DB.subjects = [];
+    if (!Array.isArray(DB.absences)) DB.absences = [];
+    if (!(Number(DB.seq) > 0)) DB.seq = 1;
+
+    function justHours(){ return [24,48,72].indexOf(Number(currentUser && currentUser.justHours))>=0 ? Number(currentUser.justHours) : 48; }
+    function justDeadline(a){ var d=new Date(a.date+"T12:00:00"); d.setHours(d.getHours()+justHours()); return isoOf(d); }
+    function justStatusOf(a){ if(a.justStatus) return a.justStatus; return a.justified===1 ? "aceptado" : "pendiente"; }
+    function mySchedule(){ return DB.schedule.filter(function(x){return x.userId===currentUser.id}).sort(function(a,b){return a.weekday-b.weekday || (a.start<b.start?-1:1)}); }
+    function myTasks(){ return DB.tasks.filter(function(x){return x.userId===currentUser.id}).sort(function(a,b){return a.date<b.date?-1:1}); }
+    function myGrades(sid){ return DB.grades.filter(function(x){return x.userId===currentUser.id && (!sid || x.subjectId===sid)}); }
+    var currentUser = null;
+    var currentView = "panel";
+    var historyFilter = "all", historyJust = "all", historySearch = "", historyDay = null, calCursor = null;
+
+    function mySubjects() { return DB.subjects.filter(function (s) { return s.userId === currentUser.id; }).sort(function (a, b) { return a.id - b.id; }); }
+    function myAbsences() {
+      var mine = {}; mySubjects().forEach(function (s) { mine[s.id] = s; });
+      return DB.absences.filter(function (a) { return mine[a.subjectId]; })
+        .sort(function (a, b) { return a.date < b.date ? 1 : a.date > b.date ? -1 : b.id - a.id; })
+        .map(function (a) { var s = mine[a.subjectId]; return Object.assign({}, a, { subjectName: s.name, subjectColor: s.color }); });
+    }
+    function cfg() { return STAGES[currentUser.stage] ? STAGES[currentUser.stage] : STAGES.fp; }
+    function weeks() { return cfg().weeks[currentUser.courseYear === 2 ? 2 : 1]; }
+    function startDate() { return /^\d{4}-\d{2}-\d{2}$/.test(currentUser.startDate || "") ? currentUser.startDate : cfg().defaultStart; }
+    function subjPctGeneral() { return SUBJ_PCTS.indexOf(Number(currentUser.subjPct)) >= 0 ? Number(currentUser.subjPct) : 25; }
+    function subjBasis() { return BASIS[currentUser.subjBasis] ? currentUser.subjBasis : "todas"; }
+
+    /* ---- Contador 1: por asignatura ---- */
+    function subjectStats(s) {
+      var w = weeks(), moduleHours = (Number(s.weeklyHours) || 0) * w;
+      var abs = DB.absences.filter(function (a) { return a.subjectId === s.id; });
+      var total = 0, justified = 0;
+      abs.forEach(function (a) { total += Number(a.hours) || 0; if (a.justified === 1) justified += Number(a.hours) || 0; });
+      var unjustified = total - justified;
+      var pct = (s.pctOverride != null && SUBJ_PCTS.indexOf(Number(s.pctOverride)) >= 0) ? Number(s.pctOverride) : subjPctGeneral();
+      var basis = subjBasis();
+      var dualU = Number(s.dualUnjustPct)||0, dualT = Number(s.dualTotalPct)||0, hasDual = dualU>0 && dualT>0;
+      if (hasDual) pct = dualT;
+      var limit = moduleHours * pct / 100, warn = limit / 2;
+      var pracHours = 0; abs.forEach(function(a){ if(a.sessionType==="practica") pracHours += Number(a.hours)||0; });
+      var pracPct = Number(s.practicePct)||0, pracLimit = pracPct>0 ? moduleHours*pracPct/100 : 0;
+      var dualUnjustLimit = moduleHours * 0.10;
+      var counted, ratio, status, remaining, bindingTxt;
+      if (basis === "dual") {
+        var rT = limit > 0 ? total / limit : 0, rU = dualUnjustLimit > 0 ? unjustified / dualUnjustLimit : 0;
+        ratio = Math.max(rT, rU);
+        counted = ratio * limit;
+        remaining = Math.min(limit - total, dualUnjustLimit - unjustified);
+        bindingTxt = rU > rT ? "manda el límite de injustificadas (>10 %)" : "manda el límite total (>" + pct + " %)";
+        status = (unjustified > dualUnjustLimit || total > limit) ? "danger" : (unjustified > dualUnjustLimit / 2 || total > warn) ? "warn" : "ok";
+      } else if (hasDual) {
+        var lT = moduleHours*dualT/100, lU = moduleHours*dualU/100;
+        ratio = Math.max(lT>0?total/lT:0, lU>0?unjustified/lU:0);
+        if (pracLimit>0) ratio = Math.max(ratio, pracHours/pracLimit);
+        counted = total; limit = lT;
+        remaining = Math.min(lT-total, lU-unjustified); if(pracLimit>0) remaining = Math.min(remaining, pracLimit-pracHours);
+        bindingTxt = (unjustified/lU) > (total/lT) ? "manda el límite de injustificadas ("+dualU+" %)" : "manda el límite total ("+dualT+" %)";
+        status = ratio >= 1 ? "danger" : ratio >= 0.8 ? "alert" : ratio >= 0.5 ? "warn" : "ok";
+      } else {
+        counted = basis === "injust" ? unjustified : total;
+        ratio = limit > 0 ? counted / limit : 0;
+        if (pracLimit>0) ratio = Math.max(ratio, pracHours/pracLimit);
+        remaining = limit - counted; if(pracLimit>0) remaining = Math.min(remaining, pracLimit-pracHours);
+        bindingTxt = "";
+        status = ratio >= 1 ? "danger" : ratio >= 0.8 ? "alert" : ratio >= 0.5 ? "warn" : "ok";
+      }
+      return {
+        id: s.id, name: s.name, weeklyHours: s.weeklyHours, color: s.color || "indigo",
+        exclusion: s.exclusion || "", pctOverride: s.pctOverride != null ? Number(s.pctOverride) : null,
+        weeks: w, moduleHours: moduleHours, totalHours: total, justifiedHours: justified,
+        unjustifiedHours: unjustified, countedHours: counted, effRatio: ratio,
+        pct: pct, basis: basis, limit: limit, warn: warn, dualUnjustLimit: dualUnjustLimit,
+        hasDual: hasDual, dualU: dualU, dualT: dualT, dualLimitU: moduleHours*dualU/100, dualLimitT: moduleHours*dualT/100,
+        pracHours: pracHours, pracPct: pracPct, pracLimit: pracLimit,
+        remaining: remaining, bindingTxt: bindingTxt,
+        pctOfModule: moduleHours > 0 ? (basis === "injust" ? unjustified : total) / moduleHours * 100 : 0,
+        status: status, absenceCount: abs.length
+      };
+    }
+    var SUBJ_STATUS = {
+      ok:     { label: "En orden", badge: "badge-ok" },
+      warn:   { label: "Aviso · mitad del límite", badge: "badge-warn" },
+      alert:  { label: "Aviso · 80 % del límite", badge: "badge-alert" },
+      danger: { label: "Evaluación continua perdida", badge: "badge-danger" }
+    };
+    function basisLabel(st) {
+      if (st.basis === "dual") return "Regla dual: >10 % injustificadas o >" + st.pct + " % en total";
+      return "" + (st.basis === "injust" ? "Cuentan solo las injustificadas" : "Cuentan justificadas + injustificadas");
+    }
+
+    /* ---- Contador 2: global de injustificadas ---- */
+    function globalStats(statsList) {
+      var included = statsList.filter(function (s) { return !s.exclusion; });
+      var excluded = statsList.filter(function (s) { return !!s.exclusion; });
+      var totalCourse = included.reduce(function (n, s) { return n + s.moduleHours; }, 0);
+      var unjust = included.reduce(function (n, s) { return n + s.unjustifiedHours; }, 0);
+      var gp = cfg().globalPct;
+      var allTotal = statsList.reduce(function (n, s) { return n + s.moduleHours; }, 0);
+      var allUnjust = statsList.reduce(function (n, s) { return n + s.unjustifiedHours; }, 0);
+      if (!gp) return { applies: false, totalCourse: allTotal, unjustified: allUnjust, pct: allTotal > 0 ? allUnjust / allTotal * 100 : 0, excluded: excluded };
+      var limit = totalCourse * gp / 100, warn = limit / 2;
+      var status = unjust >= limit ? "danger" : unjust >= limit*0.8 ? "alert" : unjust >= warn ? "warn" : "ok";
+      return {
+        applies: true, totalCourse: totalCourse, unjustified: unjust, excluded: excluded,
+        limitPct: gp, limit: limit, warn: warn, remaining: limit - unjust,
+        pct: totalCourse > 0 ? unjust / totalCourse * 100 : 0,
+        usedPercent: limit > 0 ? Math.min(100, unjust / limit * 100) : 0, status: status
+      };
+    }
+    var GLOBAL_STATUS = {
+      ok:     { label: "En orden", badge: "badge-ok" },
+      warn:   { label: "Aviso · mitad del límite", badge: "badge-warn" },
+      alert:  { label: "Aviso · 80 % del límite", badge: "badge-alert" },
+      danger: { label: "Anulación de matrícula", badge: "badge-danger" }
+    };
+
+    /* ---- Contador 3: días lectivos consecutivos con falta injustificada ---- */
+    function daysStreak() {
+      var unjustDays = {};
+      myAbsences().forEach(function (a) { if (a.justified !== 1) unjustDays[a.date] = 1; });
+      var start = startDate(), today = todayIso();
+      var d = new Date(start + "T12:00:00"), end = new Date(today + "T12:00:00");
+      var run = 0, max = 0;
+      while (d <= end) {
+        var key = isoOf(d);
+        if (isSchoolDay(key)) {
+          if (unjustDays[key]) { run++; if (run > max) max = run; } else run = 0;
+        }
+        d.setDate(d.getDate() + 1);
+      }
+      var runStart = null;
+      if (run>0){ var dd=new Date(today+"T12:00:00"), c=0; while(c<run){ if(isSchoolDay(isoOf(dd))){ runStart=isoOf(dd); c++; } dd.setDate(dd.getDate()-1); } }
+      var proj = null, lim = cfg().daysLimit;
+      if (lim && run>0 && run<lim){ var pd=new Date(today+"T12:00:00"), need=lim-run; while(need>0){ pd.setDate(pd.getDate()+1); if(isSchoolDay(isoOf(pd))) need--; } proj = isoOf(pd); }
+      return { current: run, max: max, limit: lim, projDate: proj, runStart: runStart };
+    }
+
+    /* ---- Ritmo del curso ---- */
+    function isoOf(d) { var m = d.getMonth() + 1, dd = d.getDate(); return d.getFullYear() + "-" + (m < 10 ? "0" : "") + m + "-" + (dd < 10 ? "0" : "") + dd; }
+    function pace() {
+      var wTotal = weeks(), totalDays = wTotal * 5;
+      var start = new Date(startDate() + "T12:00:00"), today = new Date(); today.setHours(12, 0, 0, 0);
+      var n = 0, d = new Date(start);
+      while (d <= today && n < totalDays) { if (isSchoolDay(isoOf(d))) n++; d.setDate(d.getDate() + 1); }
+      var weeksElapsed = n / 5;
+      return {
+        started: today >= start, elapsedDays: n, totalDays: totalDays,
+        weeksElapsed: weeksElapsed, weeksTotal: wTotal,
+        weeksLeft: Math.max(0, wTotal - weeksElapsed),
+        progress: totalDays > 0 ? n / totalDays : 0,
+        week: Math.min(wTotal, Math.floor(weeksElapsed) + (n % 5 === 0 && n > 0 ? 0 : 1))
+      };
+    }
+    function subjectPace(st, p) {
+      var allowed = st.limit * p.progress;
+      var margin = allowed - st.countedHours;
+      var remaining = st.limit - st.countedHours;
+      var canNow = Math.max(0, Math.floor(Math.min(margin, remaining) * 2 + 1e-9) / 2);
+      var status = remaining <= 0 ? "over" : margin >= 0 ? "ok" : "ahead";
+      return { allowed: allowed, margin: margin, canNow: canNow, remaining: remaining, status: status,
+               perWeek: p.weeksLeft > 0 ? Math.max(0, remaining) / p.weeksLeft : Math.max(0, remaining),
+               toWarn: st.warn - st.countedHours };
+    }
+
+    /* ================= Utilidades ================= */
+    function $(id) { return document.getElementById(id); }
+    function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+    function fmt(x) { return new Intl.NumberFormat("es-ES", { maximumFractionDigits: 1 }).format(Math.round(x * 10) / 10); }
+    function fmtPct(x) { return new Intl.NumberFormat("es-ES", { maximumFractionDigits: 1 }).format(Math.round(x * 10) / 10) + " %"; }
+    function fmtDate(iso) { var d = new Date(iso + "T12:00:00"); return new Intl.DateTimeFormat("es-ES", { weekday: "short", day: "numeric", month: "short", year: "numeric" }).format(d); }
+    function fmtDateShort(iso) { var d = new Date(iso + "T12:00:00"); return new Intl.DateTimeFormat("es-ES", { day: "numeric", month: "long" }).format(d); }
+    function todayIso() { return isoOf(new Date()); }
+    var toastTimer = null, undoCb = null;
+    function toast(msg, undoFn) {
+      var t = $("toast");
+      $("toastMsg").textContent = msg;
+      var btn = $("toastAction");
+      undoCb = undoFn || null;
+      btn.classList.toggle("hidden", !undoFn);
+      t.classList.add("show");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(function () { t.classList.remove("show"); undoCb = null; }, undoFn ? 9000 : 3000);
+    }
+    function statusColor(status) { return status === "ok" ? "var(--ok)" : status === "warn" ? "var(--warn)" : status === "alert" ? "var(--alert)" : "var(--danger)"; }
+    function barHTML(usedPercent, marks, status) {
+      var m = marks.map(function (mk) {
+        return '<span class="bar-mark" style="left:' + mk.at + '%"><span>' + esc(mk.label) + '</span></span>';
+      }).join("");
+      return '<div class="bar" role="progressbar" aria-valuenow="' + Math.round(usedPercent) + '" aria-valuemin="0" aria-valuemax="100">' +
+        '<div class="bar-fill" style="width:' + Math.min(100, Math.max(0, usedPercent)) + '%;background:' + statusColor(status) + '"></div>' + m + '</div>';
+    }
+    function countsChip(label) {
+      return '<span class="counts-line"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>' + esc(label) + '</span>';
+    }
+</script>
+
+    <script>
+    "use strict";
+    $("toastAction").addEventListener("click", function () {
+      if (undoCb) { var cb = undoCb; undoCb = null; cb(); }
+      $("toast").classList.remove("show");
+    });
+
+    /* ================= Gráficos (SVG desde los datos reales) ================= */
+    function monthlyChartHTML(abs) {
+      var now = new Date(); now.setDate(1);
+      var months = [];
+      for (var i = 5; i >= 0; i--) {
+        var d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+        months.push({ key: d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2),
+          label: new Intl.DateTimeFormat("es-ES", { month: "short" }).format(d), just: 0, unjust: 0 });
+      }
+      var byKey = {}; months.forEach(function (m) { byKey[m.key] = m; });
+      abs.forEach(function (a) {
+        var m = byKey[String(a.date).slice(0, 7)]; if (!m) return;
+        if (a.justified === 1) m.just += Number(a.hours) || 0; else m.unjust += Number(a.hours) || 0;
+      });
+      var max = Math.max(1, Math.max.apply(null, months.map(function (m) { return m.just + m.unjust; })));
+      var W = 520, H = 190, base = 158, top = 14, bw = 46, gap = (W - 40) / 6;
+      var bars = months.map(function (m, i) {
+        var x = 28 + i * gap + (gap - bw) / 2;
+        var hU = (m.unjust / max) * (base - top), hJ = (m.just / max) * (base - top);
+        return '<rect x="' + x + '" y="' + (base - hU) + '" width="' + bw + '" height="' + hU + '" rx="4" fill="var(--danger)"><title>' + m.label + ": " + fmt(m.unjust) + ' h injustificadas</title></rect>' +
+          '<rect x="' + x + '" y="' + (base - hU - hJ) + '" width="' + bw + '" height="' + hJ + '" rx="4" fill="var(--ok)"><title>' + m.label + ": " + fmt(m.just) + ' h justificadas</title></rect>' +
+          '<text x="' + (x + bw / 2) + '" y="' + (base - hU - hJ - 6) + '" text-anchor="middle" font-size="12" font-weight="700" fill="var(--text)" font-family="IBM Plex Mono,monospace">' + (m.just + m.unjust > 0 ? fmt(m.just + m.unjust) : "") + '</text>' +
+          '<text x="' + (x + bw / 2) + '" y="' + (base + 20) + '" text-anchor="middle" font-size="12" fill="var(--muted)">' + m.label + '</text>';
+      }).join("");
+      return '<figure style="margin:0"><svg viewBox="0 0 ' + W + ' ' + H + '" width="100%" role="img" aria-label="Gráfico de barras: horas de ausencia por mes, separadas en justificadas e injustificadas, últimos seis meses" style="display:block">' +
+        '<line x1="20" y1="' + base + '" x2="' + (W - 8) + '" y2="' + base + '" stroke="var(--border-strong)" stroke-width="1.5"/>' + bars + '</svg>' +
+        '<figcaption style="display:flex;gap:16px;font-size:12.5px;color:var(--muted);margin-top:6px"><span><span class="dot" style="display:inline-block;background:var(--danger)"></span> Injustificadas</span><span><span class="dot" style="display:inline-block;background:var(--ok)"></span> Justificadas</span></figcaption></figure>';
+    }
+    function donutHTML(abs) {
+      var total = 0, just = 0;
+      abs.forEach(function (a) { total += Number(a.hours) || 0; if (a.justified === 1) just += Number(a.hours) || 0; });
+      var pctJust = total > 0 ? just / total * 100 : 0;
+      var C = 2 * Math.PI * 52;
+      return '<div style="display:flex;align-items:center;gap:18px;flex-wrap:wrap">' +
+        '<svg viewBox="0 0 140 140" width="140" height="140" role="img" aria-label="Anillo: el ' + fmtPct(pctJust) + ' de tus horas de ausencia están justificadas">' +
+          '<circle cx="70" cy="70" r="52" fill="none" stroke="var(--danger)" stroke-width="17" opacity="0.85"/>' +
+          '<circle cx="70" cy="70" r="52" fill="none" stroke="var(--ok)" stroke-width="17" stroke-dasharray="' + (C * pctJust / 100) + ' ' + C + '" transform="rotate(-90 70 70)" stroke-linecap="butt"/>' +
+          '<text x="70" y="66" text-anchor="middle" font-size="21" font-weight="700" fill="var(--text)" font-family="IBM Plex Mono,monospace">' + fmt(total) + ' h</text>' +
+          '<text x="70" y="86" text-anchor="middle" font-size="11.5" fill="var(--muted)">en total</text></svg>' +
+        '<div style="font-size:14px;display:grid;gap:8px">' +
+          '<p><span class="dot" style="display:inline-block;background:var(--ok)"></span> Justificadas: <strong class="mono">' + fmt(just) + ' h</strong> (' + fmtPct(pctJust) + ')</p>' +
+          '<p><span class="dot" style="display:inline-block;background:var(--danger)"></span> Injustificadas: <strong class="mono">' + fmt(total - just) + ' h</strong> (' + fmtPct(100 - pctJust) + ')</p>' +
+          '<p style="color:var(--muted);font-size:13px">Las injustificadas son las únicas que cuentan para el cómputo global de anulación.</p>' +
+        '</div></div>';
+    }
+
+    /* ================= Render: Panel ================= */
+    function subjectCardHTML(st) {
+      var plain = st.status==="danger" ? {label:"Límite superado", badge:"badge-danger", icon:""} : st.status==="alert" ? {label:"Cuidado · 80 % del límite", badge:"badge-alert", icon:""} : st.status==="warn" ? {label:"Cuidado · mitad del límite", badge:"badge-warn", icon:""} : {label:"Vas bien", badge:"badge-ok", icon:""};
+      var p = pace(), sp = subjectPace(st, p);
+      var paceTxt = sp.status === "over" ? "Ya no te quedan horas en esta asignatura."
+        : sp.status === "ahead" ? "Has faltado un poco más de lo que toca a estas alturas. Si no faltas esta semana, te recuperas."
+        : sp.canNow <= 0 ? "Vas justo. Esta semana mejor no faltar aquí."
+        : "Puedes faltar " + fmt(sp.canNow) + " h ahora y seguirías dentro de lo normal.";
+      var used = st.basis === "dual" ? st.totalHours : st.countedHours;
+      var pctUsed = st.limit>0 ? Math.min(100, Math.round(used/st.limit*100)) : 0;
+      var barCol = st.status==="danger" ? "var(--danger)" : st.status==="warn" ? "var(--warn)" : "var(--ok)";
+      var excl = st.exclusion ? '<p style="margin-top:8px"><span class="badge badge-neutral">' + esc(EXCLUSIONS[st.exclusion]) + '</span></p>' : "";
+      return '<article class="card">' +
+        '<div class="subj-head"><span class="dot" style="background:' + (COLORS[st.color] || COLORS.indigo) + ';margin-top:6px"></span>' +
+          '<div style="flex:1;min-width:0"><h3>' + esc(st.name) + '</h3>' +
+          '<p class="subj-meta">' + fmt(st.weeklyHours) + ' h a la semana</p></div>' +
+          '<span class="badge ' + plain.badge + '">' + plain.icon + ' ' + plain.label + '</span></div>' + excl +
+        '<div class="remaining-hero"><span class="big">' + fmt(Math.max(0, st.remaining)) + ' h</span><span class="lab">te quedan<br>antes del límite (' + st.pct + ' %)</span></div>' +
+        '<div class="simple-bar"><i style="width:'+pctUsed+'%;background:'+barCol+'"></i></div>' +
+        '<div class="bar-legend"><span>Has faltado ' + fmt(used) + ' h</span><span>Límite: ' + fmt(st.limit) + ' h · ' + pctUsed + ' % usado</span></div>' +
+        '<p class="pace-line" style="margin-top:12px">' + esc(paceTxt) + '</p>' +
+        '<details class="more"><summary>Ver detalle de esta asignatura</summary>' +
+          '<div style="font-size:13.5px;color:var(--muted);line-height:1.6;margin-top:6px">' +
+          '<p>• Total del módulo: <strong style="color:var(--text)">' + fmt(st.moduleHours) + ' h</strong> (' + st.weeks + ' semanas)</p>' +
+          '<p>• Justificadas: <strong style="color:var(--text)">' + fmt(st.justifiedHours) + ' h</strong> · Sin justificar: <strong style="color:var(--text)">' + fmt(st.unjustifiedHours) + ' h</strong></p>' +
+          '<p>• Cómo cuenta: ' + esc(basisLabel(st)) + '. Aviso a las ' + fmt(st.warn) + ' h, límite a las ' + fmt(st.limit) + ' h.</p>' +
+          '<p>• Registros: ' + st.absenceCount + ' faltas apuntadas</p>' +
+          (st.hasDual ? '<p>• <strong style="color:var(--text)">Doble límite:</strong> injustificadas ' + fmt(st.unjustifiedHours) + ' h de ' + fmt(st.dualLimitU) + ' h (' + st.dualU + ' %) · totales ' + fmt(st.totalHours) + ' h de ' + fmt(st.dualLimitT) + ' h (' + st.dualT + ' %). ' + esc(st.bindingTxt) + '.</p>' : '<p>• Límite único: ' + st.pct + ' % (configurable 10/15/20/25 %). En tu grado el valor por defecto es 25 %; no es norma universal, lo fija tu centro.</p>') +
+          (st.pracLimit>0 ? '<p>• Prácticas: ' + fmt(st.pracHours) + ' h faltadas de práctica de ' + fmt(st.pracLimit) + ' h permitidas (' + st.pracPct + ' %).</p>' : '') +
+          '</div><div class="sim-box"><p style="font-weight:600;color:var(--text);font-size:14px">Simulador «¿y si falto…?» — no guarda nada</p><div style="display:flex;gap:8px;align-items:center;margin-top:8px;flex-wrap:wrap"><input type="number" min="0.5" step="0.5" value="2" data-sim-input="' + st.id + '" aria-label="Horas a simular en ' + esc(st.name) + '" style="width:100px" /><span style="font-size:13.5px">horas más en este módulo</span></div><p data-sim-out="' + st.id + '" style="font-size:13.5px;margin-top:8px;line-height:1.5">Si faltas <strong>2 h</strong> más: te quedarían <strong>' + fmt(Math.max(0, st.remaining-2)) + ' h</strong> y estarías al <strong>' + (st.limit>0?Math.round((st.countedHours+2)/st.limit*100):0) + ' %</strong> de su límite. Cambia las horas y se recalcula al momento, sin guardar nada.</p></div></details>' +
+        '<div class="card-actions">' +
+          '<button type="button" class="btn btn-primary" data-act="add-absence" data-id="' + st.id + '" style="flex:1">＋ Apuntar falta aquí</button>' +
+          '<button type="button" class="ghostbtn" data-act="view-subject" data-id="' + st.id + '">Ver faltas</button>' +
+          '<button type="button" class="ghostbtn" data-act="edit-subject" data-id="' + st.id + '">Editar</button>' +
+          '<button type="button" class="ghostbtn danger" data-act="del-subject" data-id="' + st.id + '">Eliminar</button>' +
+        '</div></article>';
+    }
+
+    function globalCardHTML(statsList) {
+      var g = globalStats(statsList), c = cfg();
+      var exclNote = g.excluded.length ?
+        '<p class="explain">Fuera del denominador global (' + g.excluded.map(function (s) { return "<strong>" + esc(s.name) + "</strong> (" + esc((EXCLUSIONS[s.exclusion] || "").split("·")[0].trim().toLowerCase()) + ")"; }).join(", ") + '): la Orden excluye los módulos pendientes, convalidados y con renuncia, y la FCT no computa como horas en el centro.</p>' : "";
+      if (!g.applies) {
+        return '<section class="card global-card" aria-label="Cómputo global">' +
+          '<p class="kicker">Total del curso</p>' +
+          '<div class="section-head" style="margin-top:6px"><h2>En esta modalidad no hay anulación por faltas</h2><span class="badge badge-neutral">Bachillerato diurno</span></div>' +
+          '<p class="sub">En Bachillerato diurno <strong>no existe</strong> la anulación de matrícula de oficio por faltas: el Decreto 109/2022 (art. 13) solo regula la anulación <strong>voluntaria</strong>. El control es por materia. Este total es solo informativo.</p>' +
+          '<div class="subj-nums" style="max-width:520px">' +
+            '<div class="n"><p class="l">Horas totales del curso</p><p class="v">' + fmt(g.totalCourse) + ' h</p></div>' +
+            '<div class="n"><p class="l">Injustificadas en total</p><p class="v">' + fmt(g.unjustified) + ' h</p></div>' +
+            '<div class="n"><p class="l">Del total del curso</p><p class="v">' + fmtPct(g.pct) + '</p></div>' +
+          '</div>' + exclNote + '</section>';
+      }
+      var meta = GLOBAL_STATUS[g.status];
+      var plainG = g.status==="danger" ? "Límite superado" : g.status==="warn" ? "Cuidado · vas por la mitad" : "Vas bien";
+      return '<section class="card global-card" aria-label="Cómputo global del curso">' +
+        '<div class="section-head"><div><h2>Total del curso — solo sin justificar</h2><p class="sub">Esto es aparte de cada asignatura. Si llegas al ' + g.limitPct + ' % de horas sin justificar de todo el curso, te pueden anular la matrícula.</p></div><span class="badge ' + meta.badge + '">' + plainG + '</span></div>' +
+        '<div class="remaining-hero"><span class="big">' + fmt(Math.max(0, g.remaining)) + ' h</span><span class="lab">sin justificar te quedan<br>antes del ' + g.limitPct + ' % global</span></div>' +
+        '<div class="simple-bar"><i style="width:'+Math.min(100,g.usedPercent)+'%;background:'+(g.status==="danger"?"var(--danger)":g.status==="warn"?"var(--warn)":"var(--ok)")+'"></i></div>' +
+        '<div class="bar-legend"><span>Llevas ' + fmt(g.unjustified) + ' h sin justificar (' + fmtPct(g.pct) + ')</span><span>Límite: ' + fmt(g.limit) + ' h</span></div>' +
+        '<details class="more"><summary>¿Por qué es distinto al de cada asignatura?</summary><div style="font-size:13.5px;color:var(--muted);line-height:1.6;margin-top:6px"><p>El de cada asignatura usa su % (' + subjPctGeneral() + ' % por defecto) y suele contar todas. Este global solo cuenta las <strong style="color:var(--text)">sin justificar</strong> sobre ' + fmt(g.totalCourse) + ' h totales. Base: ' + esc(c.globalCite) + '. Aviso a la mitad: ' + fmt(g.warn) + ' h.</p></div></details>' +
+        exclNote +
+      '</section>';
+    }
+
+    function daysCardHTML() {
+      var ds = daysStreak(), c = cfg();
+      if (!ds.limit) {
+        return '<section class="card" aria-label="Días lectivos consecutivos">' +
+          '<p class="kicker">Días seguidos</p>' +
+          '<div class="section-head" style="margin-top:6px"><h2>Racha de días con falta injustificada</h2><span class="badge badge-neutral">Solo informativo</span></div>' +
+          '<p class="sub">En Bachillerato diurno esto <strong>no</strong> produce anulación de oficio (Decreto 109/2022, art. 13). Se muestra solo como información.</p>' +
+          '<div class="subj-nums" style="max-width:520px">' +
+            '<div class="n"><p class="l">Racha actual</p><p class="v">' + ds.current + ' días</p></div>' +
+            '<div class="n"><p class="l">Racha máxima</p><p class="v">' + ds.max + ' días</p></div>' +
+            '<div class="n"><p class="l">Días con injustificada</p><p class="v">' + myAbsences().filter(function (a) { return a.justified !== 1; }).length + ' registros</p></div>' +
+          '</div></section>';
+      }
+      var status = ds.max >= ds.limit || ds.current >= ds.limit ? "danger" : ds.current >= Math.ceil(ds.limit / 2) ? "warn" : "ok";
+      var badge = status === "danger" ? '<span class="badge badge-danger">Límite alcanzado</span>' : status === "warn" ? '<span class="badge badge-warn">Racha larga: cuidado</span>' : '<span class="badge badge-ok">En orden</span>';
+      return '<section class="card" aria-label="Días lectivos consecutivos">' +
+        '<p class="kicker">Días seguidos</p>' +
+        '<div class="section-head" style="margin-top:6px"><h2>' + ds.limit + ' días lectivos seguidos sin asistir (injustificados)</h2>' + badge + '</div>' +
+        '<p class="sub">Además del porcentaje global, la matrícula también puede anularse por encadenar <strong>' + ds.limit + ' días lectivos consecutivos</strong> con falta injustificada (' + esc(c.globalCite) + '). Un día cuenta si ese día lectivo tiene alguna falta injustificada apuntada.</p>' +
+        '<div style="display:flex;align-items:baseline;gap:14px;margin-top:12px;flex-wrap:wrap">' +
+          '<span class="big-pct">' + ds.current + ' <span style="font-size:18px;color:var(--muted)">/ ' + ds.limit + ' días</span></span>' +
+          '<span style="color:var(--muted);font-size:14px">racha actual · racha máxima del curso: <strong class="mono" style="color:var(--text)">' + ds.max + ' días</strong></span></div>' +
+        barHTML(ds.current / ds.limit * 100, [{ at: 100, label: ds.limit + " días" }], status) +
+        '<p class="explain">Solo cuentan <strong>días lectivos</strong>: fines de semana y festivos del calendario escolar de Extremadura precargado no rompen ni suman la racha.' + (ds.runStart ? ' Racha actual desde el <strong>' + fmtDate(ds.runStart) + '</strong>.' : '') + (ds.projDate ? ' Si siguieras faltando cada día lectivo, los <strong>' + ds.limit + ' días se cumplirían el ' + fmtDate(ds.projDate) + '</strong>.' : '') + (ds.current===0 ? ' Hoy no hay racha activa.' : '') + '</p>' +
+      '</section>';
+    }
+
+    function paceSectionHTML(statsList) {
+      var p = pace();
+      if (!statsList.length) return "";
+      var pct = Math.round(p.progress * 100);
+      var head = !p.started ? "El curso empieza el " + fmtDateShort(startDate()) + "."
+        : "Semana " + p.week + " de " + p.weeksTotal + " · llevas " + fmt(p.weeksElapsed) + " semanas lectivas (" + pct + " % del curso, desde el " + fmtDateShort(startDate()) + ")";
+      var totalCan = 0, totalRem = 0;
+      var items = statsList.map(function (st) {
+        var sp = subjectPace(st, p);
+        totalCan += sp.canNow; totalRem += Math.max(0, sp.remaining);
+        var col = sp.status === "ok" ? (sp.canNow > 0 ? "var(--ok)" : "") : sp.status === "ahead" ? "var(--warn)" : "var(--danger)";
+        function stat(l, v, extra) { return '<div><p class="l">' + l + '</p><p class="v" style="' + (extra ? "color:" + extra : "") + '">' + v + '</p></div>'; }
+        return '<div class="pace-item"><p class="t">' + esc(st.name) + '</p><div class="pace-stats">' +
+          stat("Puedes faltar ahora", fmt(sp.canNow) + " h", col) +
+          stat("Permitido hasta hoy", fmt(sp.allowed) + " h") +
+          stat("Llevas (cuentan)", fmt(st.basis === "dual" ? st.totalHours : st.countedHours) + " h") +
+          stat("Quedan en total", fmt(Math.max(0, sp.remaining)) + " h") +
+          stat("Media por semana", fmt(sp.perWeek) + " h/sem") +
+          stat("Hasta el aviso", sp.toWarn > 0 ? fmt(sp.toWarn) + " h" : "Superado", sp.toWarn > 0 ? "" : "var(--warn)") +
+        '</div></div>';
+      }).join("");
+      return '<section class="card" aria-label="Ritmo de faltas"><h2>Ritmo de faltas</h2>' +
+        '<p class="sub">' + esc(head) + '</p>' +
+        '<div class="bar" role="progressbar" aria-valuenow="' + pct + '" aria-valuemin="0" aria-valuemax="100"><div class="bar-fill" style="width:' + Math.min(100, pct) + '%;background:var(--primary)"></div></div>' +
+        '<p style="font-size:14px;margin-top:10px">Ahora mismo puedes faltar <strong class="mono">' + fmt(totalCan) + ' h</strong> en total según el ritmo, y te quedan <strong class="mono">' + fmt(totalRem) + ' h</strong> hasta el límite por asignatura en todo el curso.</p>' +
+        '<p class="explain">El ritmo reparte el límite de cada asignatura a lo largo del curso. El total del curso y los días seguidos se miran aparte, arriba.</p>' +
+        '<div class="pace-grid">' + items + '</div></section>';
+    }
+
+    function absenceRowHTML(a, withActions) {
+      return '<div class="abs-row">' +
+        '<span class="dot" style="background:' + (COLORS[a.subjectColor] || COLORS.indigo) + '"></span>' +
+        '<div class="abs-main"><p class="t">' + esc(a.subjectName) + '</p>' +
+        '<p class="d">' + fmtDate(a.date) + (a.sessionType==="practica" ? " · Práctica" : a.sessionType==="fct" ? " · FCT" : "") + (a.note ? " · " + esc(a.note) : "") + (a.justified !== 1 ? " · Justificante: " + esc(justStatusOf(a)) + " · entrégalo antes del " + fmtDateShort(justDeadline(a)) : " · Justificante: " + esc(justStatusOf(a))) + '</p></div>' +
+        '<span class="tag ' + (a.justified === 1 ? "tag-just" : "tag-unjust") + '">' + (a.justified === 1 ? "Justificada" : "Sin justificar") + '</span>' +
+        '<span class="abs-hours">' + fmt(a.hours) + ' h</span>' +
+        (withActions ?
+          '<button type="button" class="iconbtn" data-act="edit-absence" data-id="' + a.id + '" aria-label="Editar falta de ' + esc(a.subjectName) + '"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg></button>' +
+          '<button type="button" class="iconbtn" data-act="del-absence" data-id="' + a.id + '" aria-label="Eliminar falta de ' + esc(a.subjectName) + '"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg></button>' : "") +
+      '</div>';
+    }
+
+    function renderPanel() {
+      var statsList = mySubjects().map(subjectStats);
+      var abs = myAbsences();
+      var el = $("view-panel");
+      if (!statsList.length) {
+        el.innerHTML = '<div style="text-align:center;padding:8px 0 4px"><h2 style="font-size:22px">Controla tus faltas sin liarte</h2><p class="page-intro" style="margin:8px auto 0;text-align:center">En 1 minuto lo dejas listo. Después solo apuntas cada falta y la app te dice cuánto te queda.</p></div>' +
+          '<div class="steps"><div class="step"><div class="num">1</div><b>Añade tus asignaturas</b><p>Nombre y horas a la semana. Ej.: Redes — 5 h/semana.</p></div><div class="step"><div class="num">2</div><b>Apunta cada falta</b><p>Con el botón “Apuntar falta”: asignatura, día y horas.</p></div><div class="step"><div class="num">3</div><b>Mira el semáforo</b><p>Verde = vas bien. Amarillo = cuidado. Rojo = límite superado.</p></div></div>' +
+          '<div class="empty"><h3>Empieza por tu primera asignatura</h3>' +
+          '<p>Sin asignaturas no hay cálculo. Crea una o prueba con datos de ejemplo para ver cómo se ve todo.</p>' +
+          '<div style="margin-top:16px;display:flex;gap:10px;justify-content:center;flex-wrap:wrap"><button type="button" class="btn btn-primary" data-act="new-subject">＋ Crear mi primera asignatura</button>' +
+          '<button type="button" class="btn btn-outline" data-act="load-demo">Ver un ejemplo ya relleno</button></div></div>';
+        return;
+      }
+      var totalCounted = statsList.reduce(function (n, s) { return n + (s.basis === "dual" ? s.totalHours : s.countedHours); }, 0);
+      var totalRemaining = statsList.reduce(function (n, s) { return n + Math.max(0, s.remaining); }, 0);
+      var atRisk = statsList.filter(function (s) { return s.status !== "ok"; }).length;
+      var weekly = statsList.reduce(function (n, s) { return n + Number(s.weeklyHours); }, 0);
+      var g = globalStats(statsList);
+      var stats = '<div class="grid-stats">' +
+        '<div class="stat"><p class="lab">Asignaturas</p><p class="val">' + statsList.length + '</p><p class="sub">' + fmt(weekly) + ' h/semana</p></div>' +
+        '<div class="stat"><p class="lab">Horas que cuentan</p><p class="val">' + fmt(totalCounted) + ' h</p><p class="sub">suma por asignatura</p></div>' +
+        '<div class="stat"><p class="lab">Margen hasta el límite</p><p class="val">' + fmt(totalRemaining) + ' h</p><p class="sub">hasta el límite de cada una</p></div>' +
+        '<div class="stat"><p class="lab">Sin justificar · total curso</p><p class="val">' + fmt(g.unjustified) + ' h</p><p class="sub">' + (g.applies ? "límite " + g.limitPct + " % · quedan " + fmt(Math.max(0, g.remaining)) + " h" : "sin anulación de oficio") + '</p></div></div>';
+      var recent = abs.slice(0, 5);
+      var recentHTML = '<section class="card"><div class="section-head"><h2>Últimas faltas registradas</h2>' +
+        '<button type="button" class="btn btn-outline btn-sm" data-nav="historial">Ver historial completo</button></div>' +
+        (recent.length ? recent.map(function (a) { return absenceRowHTML(a, false); }).join("") : '<p class="sub" style="margin-top:10px">Todavía no has apuntado ninguna falta. Cuando faltes, apúntala el mismo día para que el conteo sea exacto.</p>') + '</section>';
+      var charts = '<details class="card" style="padding:0"><summary style="padding:16px 20px;cursor:pointer;font-weight:600;font-size:16px;list-style:none">Gráficos del curso — horas por mes y justificadas / sin justificar</summary><div style="padding:0 20px 18px"><div class="grid-2"><section><h3 style="font-size:14px;margin-bottom:6px">Horas por mes (últimos 6 meses)</h3>' + monthlyChartHTML(abs) + '</section>' +
+        '<section><h3 style="font-size:14px;margin-bottom:6px">Justificadas frente a injustificadas (total real)</h3>' + donutHTML(abs) + '</section></div></div></details>';
+      var dangerCount = statsList.filter(function(s){return s.status==="danger"}).length;
+      var globalDanger = g.applies && g.status==="danger";
+      var heroClass = (dangerCount||globalDanger) ? "danger" : atRisk ? "warn" : "ok";
+      var heroIcon = '<span style="width:18px;height:18px;border-radius:50%;display:block;background:' + (heroClass==="danger"?"var(--danger)":heroClass==="warn"?"var(--warn)":"var(--ok)") + '"></span>';
+      var heroTitle = heroClass==="danger" ? "Atención: has superado un límite" : heroClass==="warn" ? "Cuidado: alguna asignatura se acerca a su límite" : "Vas bien en todas tus asignaturas";
+      var heroText = heroClass==="danger" ? "Revisa abajo qué asignatura está en rojo y el total del curso. Los números son el conteo real de tus horas registradas." : heroClass==="warn" ? "Has pasado la mitad del límite en alguna asignatura. Todavía tienes margen — míralo en cada tarjeta — pero conviene no faltar ahí esta semana." : "Ninguna asignatura ha llegado ni a la mitad de su límite. Te quedan <strong>" + fmt(totalRemaining) + " h</strong> en total hasta los límites por asignatura y <strong>" + fmt(g.unjustified) + " h</strong> sin justificar registradas en el curso.";
+      var hero = '<section class="hero-status '+heroClass+'" role="status"><div class="ico" aria-hidden="true">'+heroIcon+'</div><div style="flex:1"><h2>'+heroTitle+'</h2><p>'+heroText+'</p><p style="margin-top:6px;font-size:13px">Conteo en horas, por asignatura y global separados · Límite por asignatura: '+subjPctGeneral()+' % · '+(g.applies?('Global sin justificar: '+g.limitPct+' %'):'Sin anulación global en esta modalidad')+'</p></div></section>';
+      var quick = '<div class="quick-grid"><button type="button" class="quick-btn" data-act="add-absence"><span class="qb-ico">＋</span><span><b>Apuntar una falta</b><span>Lo más usado · 10 segundos</span></span></button><button type="button" class="quick-btn secondary" data-act="new-subject"><span class="qb-ico">+</span><span><b>Añadir asignatura</b><span>Nombre y horas a la semana</span></span></button></div>';
+      el.innerHTML =
+        '<div class="section-head"><div><h2 style="font-size:22px">Panel del curso</h2><p class="page-intro">Tu asistencia real, en horas: cuánto has faltado, cuánto te queda y dónde estás respecto a cada límite. Todo calculado desde tus registros, sin estimaciones.</p></div></div>' +
+        hoyHTML() + avisosHTML(statsList) + backupHTML() + hero + quick + stats +
+        '<section aria-label="Asignaturas"><div class="section-head" style="margin-bottom:4px"><div><h2>Tus asignaturas — detalle por materia</h2><p class="sub" style="color:var(--muted);font-size:13.5px;margin-top:3px">Cada tarjeta es el conteo exacto de esa asignatura: horas del módulo, faltadas, justificadas, sin justificar y margen hasta su límite.</p></div><span class="badge badge-neutral">Límite: ' + subjPctGeneral() + ' % por asignatura</span></div>' +
+          '<div class="subj-grid">' + statsList.map(subjectCardHTML).join("") + '</div></section>' +
+        globalCardHTML(statsList) +
+        daysCardHTML() +
+        paceSectionHTML(statsList) +
+        charts +
+        recentHTML;
+    }
+
+    /* ================= Render: Asignaturas ================= */
+    function renderAsignaturas() {
+      var statsList = mySubjects().map(subjectStats);
+      var el = $("view-asignaturas");
+      var head = '<div class="section-head"><div><h2 style="font-size:20px">Asignaturas</h2><p class="page-intro">Cada asignatura tiene su propio límite, calculado sobre sus horas.</p></div>' +
+        '<button type="button" class="btn btn-primary" data-act="new-subject">+ Nueva asignatura</button></div>' +
+        '<p style="color:var(--muted);font-size:14.5px">La pérdida de evaluación continua se calcula sobre <strong style="color:var(--text)">las horas de cada asignatura</strong>, con el límite que elijas (general: <strong style="color:var(--text)">' + subjPctGeneral() + ' %</strong>, o uno propio por asignatura). El total para la anulación se calcula aparte, en el Panel, solo con las faltas sin justificar.</p>';
+      if (!statsList.length) {
+        el.innerHTML = head + '<div class="empty"><h3>Sin asignaturas todavía</h3><p>Crea la primera para empezar a controlar tus horas de ausencia.</p></div>';
+        return;
+      }
+      el.innerHTML = head + '<div class="subj-grid">' + statsList.map(subjectCardHTML).join("") + '</div>';
+    }
+</script>
+
+    <script>
+    "use strict";
+    /* ================= Calendario mensual de faltas ================= */
+    function calendarHTML(abs) {
+      if (!calCursor) { var t = new Date(); calCursor = new Date(t.getFullYear(), t.getMonth(), 1); }
+      var year = calCursor.getFullYear(), month = calCursor.getMonth();
+      var byDay = {};
+      abs.forEach(function (a) {
+        if (!byDay[a.date]) byDay[a.date] = { just: 0, unjust: 0, hours: 0 };
+        byDay[a.date].hours += Number(a.hours) || 0;
+        if (a.justified === 1) byDay[a.date].just += Number(a.hours) || 0; else byDay[a.date].unjust += Number(a.hours) || 0;
+      });
+      var first = new Date(year, month, 1);
+      var startOffset = (first.getDay() + 6) % 7; /* lunes = 0 */
+      var daysInMonth = new Date(year, month + 1, 0).getDate();
+      var monthNameRaw = new Intl.DateTimeFormat("es-ES", { month: "long", year: "numeric" }).format(first);
+      var monthName = monthNameRaw.charAt(0).toUpperCase() + monthNameRaw.slice(1);
+      var cells = "";
+      var i, dnum;
+      for (i = 0; i < startOffset; i++) cells += '<span></span>';
+      for (dnum = 1; dnum <= daysInMonth; dnum++) {
+        var iso = year + "-" + ("0" + (month + 1)).slice(-2) + "-" + ("0" + dnum).slice(-2);
+        var info = byDay[iso];
+        var school = isSchoolDay(iso);
+        var isToday = iso === todayIso();
+        var sel = historyDay === iso;
+        var dots = "";
+        if (info) {
+          if (info.unjust > 0) dots += '<span style="width:7px;height:7px;border-radius:50%;background:var(--danger);display:inline-block"></span>';
+          if (info.just > 0) dots += '<span style="width:7px;height:7px;border-radius:50%;background:var(--ok);display:inline-block"></span>';
+        }
+        cells += '<button type="button" data-cal-day="' + iso + '" aria-pressed="' + sel + '" aria-label="' + fmtDate(iso) + (info ? ": " + fmt(info.hours) + " h de falta (" + fmt(info.unjust) + " h injustificadas, " + fmt(info.just) + " h justificadas)" : ": sin faltas") + '"' +
+          ' style="border:' + (sel ? "2px solid var(--primary)" : "1px solid transparent") + ';background:' + (info ? "var(--surface-2)" : "transparent") + ';border-radius:10px;min-height:46px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:4px 2px;color:' + (school ? "var(--text)" : "var(--faint)") + ';font-weight:' + (isToday ? "800" : "600") + ';box-shadow:' + (isToday ? "inset 0 0 0 2px var(--primary)" : "none") + '">' +
+          '<span style="font-size:14px;line-height:1">' + dnum + '</span><span style="display:flex;gap:3px;height:7px">' + dots + '</span></button>';
+      }
+      var heads = ["L", "M", "X", "J", "V", "S", "D"].map(function (h) { return '<span style="text-align:center;font-size:12px;font-weight:700;color:var(--muted);padding:4px 0">' + h + '</span>'; }).join("");
+      return '<div class="section-head" style="margin-bottom:10px">' +
+          '<button type="button" class="ghostbtn" data-cal-nav="-1" aria-label="Mes anterior">← Anterior</button>' +
+          '<h3 style="font-size:16px">' + esc(monthName) + '</h3>' +
+          '<button type="button" class="ghostbtn" data-cal-nav="1" aria-label="Mes siguiente">Siguiente →</button></div>' +
+        '<div style="display:grid;grid-template-columns:repeat(7,1fr);gap:3px">' + heads + cells + '</div>' +
+        '<p style="font-size:12.5px;color:var(--muted);margin-top:10px"><span style="color:var(--danger)">●</span> día con injustificadas · <span style="color:var(--ok)">●</span> día solo con justificadas · Toca un día para ver solo sus faltas; tócalo otra vez para quitar el filtro.</p>';
+    }
+
+    /* ================= Render: Historial ================= */
+    function filteredAbsences() {
+      var abs = myAbsences();
+      return abs.filter(function (a) {
+        if (historyFilter !== "all" && String(a.subjectId) !== String(historyFilter)) return false;
+        if (historyJust === "just" && a.justified !== 1) return false;
+        if (historyJust === "unjust" && a.justified === 1) return false;
+        if (historyDay && a.date !== historyDay) return false;
+        if (historySearch) {
+          var q = historySearch.toLowerCase();
+          var hay = (a.subjectName + " " + (a.note || "") + " " + a.date).toLowerCase();
+          if (hay.indexOf(q) === -1) return false;
+        }
+        return true;
+      });
+    }
+    function renderHistorial() {
+      var subs = mySubjects();
+      var absAll = myAbsences();
+      var filtered = filteredAbsences();
+      var totalH = filtered.reduce(function (n, a) { return n + Number(a.hours); }, 0);
+      var justH = filtered.reduce(function (n, a) { return n + (a.justified === 1 ? Number(a.hours) : 0); }, 0);
+      var opts = '<option value="all">Todas las asignaturas</option>' + subs.map(function (s) {
+        return '<option value="' + s.id + '"' + (String(historyFilter) === String(s.id) ? " selected" : "") + '>' + esc(s.name) + '</option>';
+      }).join("");
+      $("view-historial").innerHTML =
+        '<div class="section-head"><div><h2 style="font-size:20px">Historial</h2><p class="page-intro">Busca, filtra por día o asignatura y corrige cualquier registro.</p></div>' +
+        '<button type="button" class="btn btn-primary" data-act="add-absence">+ Falta</button></div>' +
+        '<section class="card"><h2>Calendario de faltas</h2><p class="sub" style="margin-bottom:12px">Cada día con faltas lleva su punto de color.</p>' + calendarHTML(absAll) + '</section>' +
+        '<section class="card" style="padding:16px 20px">' +
+          '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px">' +
+            '<div class="field" style="margin:0"><label class="flabel" for="histSearch">Buscar</label><input type="text" id="histSearch" placeholder="Asignatura, nota o fecha…" value="' + esc(historySearch) + '" /></div>' +
+            '<div class="field" style="margin:0"><label class="flabel" for="histFilter">Asignatura</label><select id="histFilter">' + opts + '</select></div>' +
+            '<div class="field" style="margin:0"><label class="flabel" for="histJust">Tipo</label><select id="histJust">' +
+              '<option value="all"' + (historyJust === "all" ? " selected" : "") + '>Todas</option>' +
+              '<option value="unjust"' + (historyJust === "unjust" ? " selected" : "") + '>Solo injustificadas</option>' +
+              '<option value="just"' + (historyJust === "just" ? " selected" : "") + '>Solo justificadas</option></select></div>' +
+          '</div>' +
+          (historyDay ? '<p style="margin-top:12px"><span class="badge badge-neutral">Día: ' + fmtDate(historyDay) + '</span> <button type="button" class="ghostbtn" data-act="clear-day">Quitar filtro de día</button></p>' : "") +
+          '<p class="sub" style="margin-top:10px">' + filtered.length + ' registros · <strong class="mono" style="color:var(--text)">' + fmt(totalH) + ' h</strong> en total · <strong class="mono" style="color:var(--text)">' + fmt(justH) + ' h</strong> justificadas · <strong class="mono" style="color:var(--text)">' + fmt(totalH - justH) + ' h</strong> injustificadas</p></section>' +
+        '<section class="card">' +
+          (filtered.length ? filtered.map(function (a) { return absenceRowHTML(a, true); }).join("") : '<p class="sub">No hay faltas con estos filtros. Prueba a quitar la búsqueda o el filtro de día.</p>') +
+        '</section>';
+      $("histFilter").addEventListener("change", function () { historyFilter = this.value; renderHistorial(); });
+      $("histJust").addEventListener("change", function () { historyJust = this.value; renderHistorial(); });
+      var searchEl = $("histSearch");
+      searchEl.addEventListener("input", function () {
+        historySearch = this.value;
+        var pos = this.selectionStart;
+        renderHistorial();
+        var n = $("histSearch"); n.focus(); try { n.setSelectionRange(pos, pos); } catch (e) {}
+      });
+      $("view-historial").querySelectorAll("[data-cal-nav]").forEach(function (b) {
+        b.addEventListener("click", function () {
+          calCursor = new Date(calCursor.getFullYear(), calCursor.getMonth() + Number(b.dataset.calNav), 1);
+          renderHistorial();
+        });
+      });
+      $("view-historial").querySelectorAll("[data-cal-day]").forEach(function (b) {
+        b.addEventListener("click", function () {
+          historyDay = historyDay === b.dataset.calDay ? null : b.dataset.calDay;
+          renderHistorial();
+        });
+      });
+    }
+
+    /* ================= Vista detalle de asignatura ================= */
+    var detailSubjectId = null;
+    function cumulativeChartHTML(abs) {
+      var sorted = abs.slice().sort(function (a, b) { return a.date < b.date ? -1 : 1; });
+      if (!sorted.length) return '<p class="sub">Sin faltas registradas en esta asignatura.</p>';
+      var now = new Date(); now.setDate(1);
+      var months = [], i, d;
+      for (i = 5; i >= 0; i--) {
+        d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+        months.push({ key: d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2),
+          label: new Intl.DateTimeFormat("es-ES", { month: "short" }).format(d), cum: 0 });
+      }
+      var cum = 0;
+      months.forEach(function (m) {
+        sorted.forEach(function (a) { if (String(a.date).slice(0, 7) === m.key) cum += Number(a.hours) || 0; });
+        m.cum = cum;
+      });
+      var totalAll = sorted.reduce(function (n, a) { return n + Number(a.hours); }, 0);
+      var max = Math.max(1, totalAll);
+      var W = 520, H = 180, base = 150, top = 16, stepX = (W - 60) / 5;
+      var pts = months.map(function (m, i2) {
+        var x = 34 + i2 * stepX, y = base - (m.cum / max) * (base - top);
+        return { x: x, y: y, m: m };
+      });
+      var line = pts.map(function (p) { return p.x + "," + p.y; }).join(" ");
+      var dots = pts.map(function (p) {
+        return '<circle cx="' + p.x + '" cy="' + p.y + '" r="4.5" fill="var(--primary)"><title>' + p.m.label + ": " + fmt(p.m.cum) + ' h acumuladas</title></circle>' +
+          '<text x="' + p.x + '" y="' + (p.y - 10) + '" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--text)" font-family="IBM Plex Mono,monospace">' + (p.m.cum > 0 ? fmt(p.m.cum) : "") + '</text>' +
+          '<text x="' + p.x + '" y="' + (base + 20) + '" text-anchor="middle" font-size="12" fill="var(--muted)">' + p.m.label + '</text>';
+      }).join("");
+      return '<svg viewBox="0 0 ' + W + ' ' + H + '" width="100%" role="img" aria-label="Gráfico de evolución: horas de ausencia acumuladas en los últimos seis meses, total ' + fmt(totalAll) + ' horas" style="display:block">' +
+        '<line x1="20" y1="' + base + '" x2="' + (W - 8) + '" y2="' + base + '" stroke="var(--border-strong)" stroke-width="1.5"/>' +
+        '<polyline points="' + line + '" fill="none" stroke="var(--primary)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>' + dots + '</svg>';
+    }
+    function renderDetalle() {
+      var s = mySubjects().filter(function (x) { return x.id === detailSubjectId; })[0];
+      var el = $("view-detalle");
+      if (!s) { el.innerHTML = '<div class="empty"><h3>Asignatura no encontrada</h3><p>Puede que se haya eliminado.</p><div style="margin-top:14px"><button type="button" class="btn btn-primary" data-nav="asignaturas">Volver a asignaturas</button></div></div>'; return; }
+      var st = subjectStats(s);
+      var abs = myAbsences().filter(function (a) { return a.subjectId === s.id; });
+      el.innerHTML =
+        '<div class="section-head"><button type="button" class="ghostbtn" data-nav="asignaturas">← Volver a asignaturas</button>' +
+        '<div class="fab-row"><button type="button" class="btn btn-outline" data-act="edit-subject" data-id="' + s.id + '">Editar asignatura</button>' +
+        '<button type="button" class="btn btn-primary" data-act="add-absence" data-id="' + s.id + '">+ Falta</button></div></div>' +
+        '<section aria-label="Resumen de la asignatura"><div class="subj-grid" style="grid-template-columns:1fr">' + subjectCardHTML(st) + '</div></section>' +
+        '<section class="card"><h2>Evolución acumulada</h2><p class="sub" style="margin-bottom:8px">Horas de ausencia acumuladas en esta asignatura, mes a mes.</p>' + cumulativeChartHTML(abs) + '</section>' +
+        '<section class="card"><h2>Notas de este módulo</h2><div id="gradesBox"></div></section>' +
+        '<section class="card"><h2>Estudio · Pomodoro</h2><div id="pomoBox"></div></section>' +
+        '<section class="card"><h2>Historial de esta asignatura</h2><p class="sub" style="margin-bottom:6px">' + abs.length + ' registros · ' + fmt(st.totalHours) + ' h en total · ' + fmt(st.justifiedHours) + ' h justificadas · ' + fmt(st.unjustifiedHours) + ' h injustificadas</p>' +
+          (abs.length ? abs.map(function (a) { return absenceRowHTML(a, true); }).join("") : '<p class="sub">Todavía no hay faltas en esta asignatura.</p>') + '</section>';
+    }
+</script>
+
+    <script>
+    "use strict";
+    /* ================= Render: Ajustes ================= */
+    function normativaHTML() {
+      var c = cfg(), stage = currentUser.stage;
+      var globalTxt;
+      if (stage === "fp") {
+        globalTxt = '<li><strong style="color:var(--text)">FP presencial — anulación global:</strong> faltas <strong style="color:var(--text)">injustificadas</strong> iguales o superiores al <strong style="color:var(--text)">20 %</strong> del total de horas en el centro de todos los módulos, o <strong style="color:var(--text)">15 días lectivos continuados</strong> injustificados (Orden de 20 de junio de 2012, art. 18.2, en la redacción de la Orden de 5 de agosto de 2015). Hay 10 días naturales para alegaciones. Del denominador se excluyen los módulos pendientes, convalidados y con renuncia, y en 2.º la FCT no computa como horas en el centro.</li>';
+      } else if (stage === "bachnoc") {
+        globalTxt = '<li><strong style="color:var(--text)">Bachillerato de adultos (nocturno) — anulación global:</strong> faltas <strong style="color:var(--text)">injustificadas</strong> iguales o superiores al <strong style="color:var(--text)">25 %</strong> del total de horas, o <strong style="color:var(--text)">15 días lectivos</strong> continuados (Orden de 7 de febrero de 2025, art. 37.2). El antiguo 25 % por materia era de la derogada Orden de 27 de marzo de 2018: ya no está vigente.</li>';
+      } else {
+        globalTxt = '<li><strong style="color:var(--text)">Bachillerato diurno — sin anulación de oficio por faltas:</strong> el Decreto 109/2022 (art. 13) solo regula la anulación <strong style="color:var(--text)">voluntaria</strong>. El control de faltas es por materia, según las normas de cada instituto.</li>';
+      }
+      return '<section class="card"><h2>Cómo se calcula</h2>' +
+        '<p class="sub">Hay tres medidas distintas y no se mezclan. Todo se cuenta en <strong>horas</strong>, salvo los días seguidos.</p>' +
+        '<ul style="margin:12px 0 0;padding-left:20px;font-size:14px;color:var(--muted);display:grid;gap:8px">' +
+          '<li><strong style="color:var(--text)">Por asignatura:</strong> la pérdida de evaluación continua de cada asignatura <strong style="color:var(--text)">la fija cada centro</strong>, no una orden autonómica. En tu grado es el <strong style="color:var(--text)">25 %</strong> de las horas de la asignatura, y es el valor por defecto; puedes cambiarlo arriba (10 %, 15 %, 20 % o 25 %), en general o por asignatura. Lo habitual es que cuenten justificadas e injustificadas; también puedes elegir que cuenten solo las injustificadas o la regla dual documentada en algunos centros (&gt;10 % injustificadas o &gt;umbral en total).</li>' +
+          globalTxt +
+          '<li><strong style="color:var(--text)">Días seguidos:</strong> días lectivos seguidos con alguna falta injustificada. Cuenta días, no horas.</li>' +
+          '<li><strong style="color:var(--text)">Avisos:</strong> no hay un umbral legal autonómico de aviso; el aviso habitual es la <strong style="color:var(--text)">mitad del umbral</strong> de pérdida, y así lo marca la app en cada barra.</li>' +
+        '</ul>' +
+        '<p class="explain"><strong>Ejemplo:</strong> puedes perder la evaluación continua de una asignatura (su 25 %) sin llegar al 20 % global, y al revés: repartir muchas horas injustificadas entre varios módulos puede acercarte al 20 % global sin superar el umbral en ninguno. Por eso cada medida se muestra por separado.</p>' +
+      '</section>';
+    }
+
+    function renderAjustes() {
+      var c = cfg(), u = currentUser;
+      var stageBtns =
+        '<button type="button" class="pill" data-set="stage" data-val="fp" aria-pressed="' + (u.stage === "fp") + '">FP presencial</button>' +
+        '<button type="button" class="pill" data-set="stage" data-val="bach" aria-pressed="' + (u.stage === "bach") + '">Bachillerato diurno</button>' +
+        '<button type="button" class="pill" data-set="stage" data-val="bachnoc" aria-pressed="' + (u.stage === "bachnoc") + '">Bach. adultos (nocturno)</button>';
+      var yearBtns = [1, 2].map(function (y) {
+        return '<button type="button" class="pill" data-set="year" data-val="' + y + '" aria-pressed="' + ((u.courseYear === 2 ? 2 : 1) === y) + '">' + y + 'º · ' + c.weeks[y] + ' semanas</button>';
+      }).join("");
+      var pctBtns = SUBJ_PCTS.map(function (p) {
+        return '<button type="button" class="pill" data-set="pct" data-val="' + p + '" aria-pressed="' + (subjPctGeneral() === p) + '">' + p + ' %</button>';
+      }).join("");
+      var basisBtns =
+        '<button type="button" class="pill" data-set="basis" data-val="todas" aria-pressed="' + (subjBasis() === "todas") + '">Todas (just. + injust.)</button>' +
+        '<button type="button" class="pill" data-set="basis" data-val="injust" aria-pressed="' + (subjBasis() === "injust") + '">Solo injustificadas</button>' +
+        '<button type="button" class="pill" data-set="basis" data-val="dual" aria-pressed="' + (subjBasis() === "dual") + '">Regla dual</button>';
+      $("view-ajustes").innerHTML =
+        '<div class="section-head"><div><h2 style="font-size:20px">Ajustes</h2><p class="page-intro">Curso, límites y copia de tus datos.</p></div><span class="badge badge-neutral">' + esc(u.usuario) + (u.demo ? " · demostración" : "") + '</span></div>' +
+        '<section class="card"><h2>Tu curso</h2>' +
+          '<div class="setting-row"><div><p class="t">Tipo de estudios</p><p class="d">Cambia las semanas de curso y las reglas del cómputo global: FP presencial (anulación al 20 % de injustificadas), Bachillerato diurno (sin anulación de oficio) o Bachillerato de adultos nocturno (anulación al 25 % de injustificadas).</p></div><div class="pill-group">' + stageBtns + '</div></div>' +
+          '<div class="setting-row"><div><p class="t">Curso</p><p class="d">1º de FP: ' + STAGES.fp.weeks[1] + ' semanas; 2º de FP: ' + STAGES.fp.weeks[2] + ' (la FCT no computa como horas en el centro: márcala como FCT en la asignatura para excluirla del global). Bachillerato: 1º con ' + STAGES.bach.weeks[1] + ' semanas y 2º con ' + STAGES.bach.weeks[2] + '.</p></div><div class="pill-group">' + yearBtns + '</div></div>' +
+          '<div class="setting-row"><div><p class="t">Inicio del curso</p><p class="d">Se usa para el ritmo de faltas y la racha de días. Por defecto: ' + fmtDateShort(c.defaultStart) + '.</p></div>' +
+            '<div style="flex:none;width:190px;max-width:46vw"><input type="date" id="startDateInput" value="' + esc(startDate()) + '" aria-label="Inicio del curso" /></div></div>' +
+        '</section>' +
+        '<section class="card"><h2>Límite por asignatura</h2>' +
+          '<div class="setting-row"><div><p class="t">Porcentaje de pérdida de evaluación continua</p><p class="d">Lo fija tu centro para cada asignatura. En tu grado es el <strong>25 %</strong> (valor por defecto). También puedes fijar un porcentaje distinto dentro de cada asignatura, al crearla o editarla.</p></div><div class="pill-group">' + pctBtns + '</div></div>' +
+          '<div class="setting-row"><div><p class="t">Qué horas cuentan por asignatura</p><p class="d">Lo habitual: cuentan justificadas + injustificadas. La regla dual pierde la evaluación si se supera el 10 % de injustificadas <em>o</em> el umbral elegido en total. Esto <strong>solo</strong> afecta al límite por asignatura: para la anulación cuentan siempre solo las faltas sin justificar.</p></div><div class="pill-group">' + basisBtns + '</div></div>' +
+        '</section>' +
+        '<section class="card"><h2>Justificantes</h2>' +
+          '<div class="setting-row"><div><p class="t">Plazo para entregar el justificante</p><p class="d">Cuenta desde el día de la falta. El plazo de 48 h aparece en el reglamento de algún centro extremeño, pero <strong>no es universal</strong>: elige el de tu centro. Cada falta sin aceptar muestra su fecha límite y su cuenta atrás en el Panel y en el Historial.</p></div><div class="pill-group">' +
+          [24,48,72].map(function(h){ return '<button type="button" class="pill" data-set="justh" data-val="' + h + '" aria-pressed="' + (justHours()===h) + '">' + h + ' h</button>'; }).join("") + '</div></div>' +
+          '<div class="setting-row"><div><p class="t">Informe para el tutor (PDF de 1 página)</p><p class="d">Resumen listo para tutoría: por módulo (horas, justificadas, sin justificar, % y horas que quedan), total global, días seguidos y justificantes pendientes. No vuelca todo el historial.</p></div><div style="flex:none"><button type="button" class="btn btn-primary" id="tutorPdfBtn">Descargar informe del tutor</button></div></div>' +
+        '</section>' +
+        '<section class="card"><h2>Conciliación con Rayuela (manual)</h2><p class="sub" style="margin-bottom:12px">Rayuela no tiene una API pública documentada para alumnos, así que no hay sincronización automática. Esto es una conciliación manual y honesta: escribe cuántas horas sin justificar dice Rayuela en un módulo y la app te dice la diferencia con tu conteo.</p><div id="rayuelaBox"></div></section>' +
+        normativaHTML() +
+        '<section class="card"><h2>Copia de seguridad y exportación</h2>' +
+          '<p class="sub" style="margin-bottom:14px">Tus datos viven solo en este navegador. Exporta una copia para no perderlos: JSON (copia completa, reimportable y compatible con la versión anterior), CSV (para hojas de cálculo) o PDF (informe para imprimir o guardar).</p>' +
+          '<div class="fab-row"><button type="button" class="btn btn-outline" id="exportBtn">Exportar JSON (copia completa: asignaturas, faltas, horario, agenda y notas)</button>' +
+          '<button type="button" class="btn btn-outline" id="exportCsvBtn">Exportar CSV</button>' +
+          '<button type="button" class="btn btn-outline" id="exportPdfBtn">Exportar PDF</button>' +
+          '<button type="button" class="btn btn-outline" id="importBtn">Importar copia JSON</button></div></section>' +
+        '<section class="card"><h2>Atajos de teclado</h2>' +
+          '<p class="sub" style="margin-top:8px">Pulsa <strong class="mono">F</strong> para apuntar una falta rápido, <strong class="mono">A</strong> para crear una asignatura, <strong class="mono">1–4</strong> para cambiar de pestaña y <strong class="mono">Esc</strong> para cerrar ventanas. Toda la app se puede usar solo con teclado.</p></section>' +
+        '<section class="card"><h2>Sesión y datos</h2>' +
+          '<div class="fab-row" style="margin-top:12px"><button type="button" class="btn btn-outline" id="logoutBtn2">Cerrar sesión</button>' +
+          '<button type="button" class="btn btn-danger-ghost" id="deleteAccountBtn">Borrar mi cuenta y mis datos</button></div></section>';
+
+      $("view-ajustes").querySelectorAll("[data-set]").forEach(function (b) {
+        b.addEventListener("click", function () {
+          if (b.dataset.set === "stage") { currentUser.stage = b.dataset.val; toast("Modo " + cfg().name + " · Cálculos actualizados"); }
+          if (b.dataset.set === "year") { currentUser.courseYear = Number(b.dataset.val); toast("Curso " + b.dataset.val + "º: " + weeks() + " semanas · Límites recalculados"); }
+          if (b.dataset.set === "pct") { currentUser.subjPct = Number(b.dataset.val); toast("Umbral general por asignatura: " + b.dataset.val + " %"); }
+          if (b.dataset.set === "basis") { currentUser.subjBasis = b.dataset.val; toast("Por asignatura: " + BASIS[b.dataset.val]); }
+          if (b.dataset.set === "justh") { currentUser.justHours = Number(b.dataset.val); toast("Plazo de justificante: " + b.dataset.val + " h"); }
+          persistUser(); renderAll();
+        });
+      });
+      $("startDateInput").addEventListener("change", function () {
+        if (/^\d{4}-\d{2}-\d{2}$/.test(this.value)) { currentUser.startDate = this.value; persistUser(); toast("Inicio del curso: " + fmtDateShort(this.value)); renderAll(); }
+      });
+      var tp = $("tutorPdfBtn"); if (tp) tp.addEventListener("click", function(){ if(typeof exportTutorPDF==="function") exportTutorPDF(); });
+      if (typeof renderRayuela === "function") renderRayuela();
+      $("exportBtn").addEventListener("click", exportData);
+      $("exportCsvBtn").addEventListener("click", exportCSV);
+      $("exportPdfBtn").addEventListener("click", exportPDF);
+      $("importBtn").addEventListener("click", function () { $("importFile").click(); });
+      $("logoutBtn2").addEventListener("click", logout);
+      $("deleteAccountBtn").addEventListener("click", function () {
+        openConfirm("Borrar cuenta y datos", "Se eliminarán tu usuario, tus asignaturas y todas tus faltas de este navegador. No se puede deshacer. Exporta antes una copia si quieres conservarlos.", "Borrar todo", function () {
+          var uid = currentUser.id;
+          var myIds = DB.subjects.filter(function (s) { return s.userId === uid; }).map(function (s) { return s.id; });
+          DB.absences = DB.absences.filter(function (a) { return myIds.indexOf(a.subjectId) === -1; });
+          DB.subjects = DB.subjects.filter(function (s) { return s.userId !== uid; });
+          DB.users = DB.users.filter(function (x) { return x.id !== uid; });
+          Object.keys(DB.sessions).forEach(function (t) { if (DB.sessions[t] === uid) delete DB.sessions[t]; });
+          saveData(DB); logout(); toast("Cuenta y datos borrados");
+        });
+      });
+    }
+
+    function persistUser() {
+      var i = DB.users.findIndex(function (x) { return x.id === currentUser.id; });
+      if (i >= 0) DB.users[i] = currentUser;
+      saveData(DB);
+    }
+    function downloadBlob(blob, filename) {
+      var a = document.createElement("a");
+      a.href = URL.createObjectURL(blob); a.download = filename;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(function () { URL.revokeObjectURL(a.href); }, 2000);
+    }
+    function exportData() {
+      var payload = {
+        app: "Control de Faltas", version: 2, exportedAt: new Date().toISOString(),
+        usuario: currentUser.usuario,
+        ajustes: { stage: currentUser.stage, startDate: currentUser.startDate || null, courseYear: currentUser.courseYear, subjPct: subjPctGeneral(), subjBasis: subjBasis(), countJustified: subjBasis() === "injust" ? 0 : 1 },
+        asignaturas: mySubjects().map(function (s) {
+          var st = subjectStats(s);
+          return Object.assign({}, st, { exclusion: s.exclusion || "", pctOverride: s.pctOverride != null ? Number(s.pctOverride) : null });
+        }),
+        faltas: myAbsences(),
+        horario: mySchedule(), tareas: myTasks(), notas: myGrades(), estudio: DB.study.filter(function(x){return x.userId===currentUser.id})
+      };
+      try { localStorage.setItem("cf_last_export", new Date().toISOString()); } catch(e) {}
+      downloadBlob(new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" }), "control-de-faltas-" + currentUser.usuario + ".json");
+      toast("Copia JSON exportada");
+    }
+    function exportCSV() {
+      function cell(v) { return '"' + String(v == null ? "" : v).replace(/"/g, '""') + '"'; }
+      var lines = ["Fecha;Asignatura;Horas;Justificada;Nota"];
+      myAbsences().slice().sort(function (a, b) { return a.date < b.date ? -1 : 1; }).forEach(function (a) {
+        lines.push([a.date, a.subjectName, String(a.hours).replace(".", ","), a.justified === 1 ? "Sí" : "No", a.note || ""].map(cell).join(";"));
+      });
+      downloadBlob(new Blob(["\ufeff" + lines.join("\r\n")], { type: "text/csv;charset=utf-8" }), "faltas-" + currentUser.usuario + ".csv");
+      toast("CSV exportado");
+    }
+    function exportPDF() {
+      if (!window.jspdf || !window.jspdf.jsPDF) { toast("No se pudo cargar el generador de PDF. Prueba con el CSV o el JSON."); return; }
+      var doc = new window.jspdf.jsPDF();
+      var statsList = mySubjects().map(subjectStats);
+      var g = globalStats(statsList), ds = daysStreak();
+      var y = 18;
+      doc.setFontSize(17); doc.setFont("helvetica", "bold"); doc.text("Control de Faltas — Informe", 14, y); y += 8;
+      doc.setFontSize(11); doc.setFont("helvetica", "normal");
+      doc.text("Usuario: " + currentUser.usuario + " · " + cfg().name + " · " + (currentUser.courseYear === 2 ? 2 : 1) + "º · " + weeks() + " semanas · " + new Intl.DateTimeFormat("es-ES", { dateStyle: "long" }).format(new Date()), 14, y); y += 10;
+      doc.setFont("helvetica", "bold"); doc.text("Por asignatura (límite general " + subjPctGeneral() + " %)", 14, y); y += 6;
+      doc.setFont("helvetica", "normal");
+      statsList.forEach(function (st) {
+        doc.text("• " + st.name + ": " + fmt(st.basis === "dual" ? st.totalHours : st.countedHours) + " h que cuentan de " + fmt(st.limit) + " h (límite " + st.pct + " %) · quedan " + fmt(Math.max(0, st.remaining)) + " h · " + SUBJ_STATUS[st.status].label, 16, y); y += 6;
+        if (y > 275) { doc.addPage(); y = 18; }
+      });
+      y += 4; doc.setFont("helvetica", "bold"); doc.text("Total del curso", 14, y); y += 6; doc.setFont("helvetica", "normal");
+      if (g.applies) {
+        doc.text(fmt(g.unjustified) + " h injustificadas de " + fmt(g.totalCourse) + " h en el centro = " + fmtPct(g.pct) + " · Límite de anulación: " + g.limitPct + " % (" + fmt(g.limit) + " h) · quedan " + fmt(Math.max(0, g.remaining)) + " h", 16, y); y += 6;
+        doc.text(cfg().globalCite, 16, y); y += 6;
+      } else {
+        doc.text("Bachillerato diurno: sin anulación de oficio por faltas (Decreto 109/2022, art. 13). Injustificadas totales: " + fmt(g.unjustified) + " h.", 16, y); y += 6;
+      }
+      y += 4; doc.setFont("helvetica", "bold"); doc.text("Días seguidos con falta injustificada", 14, y); y += 6; doc.setFont("helvetica", "normal");
+      doc.text("Racha actual: " + ds.current + " días · Racha máxima: " + ds.max + " días" + (ds.limit ? " · Límite: " + ds.limit + " días" : " · Sin efecto de anulación en esta modalidad"), 16, y); y += 10;
+      doc.setFont("helvetica", "bold"); doc.text("Historial de faltas", 14, y); y += 6; doc.setFont("helvetica", "normal");
+      myAbsences().forEach(function (a) {
+        doc.text(fmtDate(a.date) + " · " + a.subjectName + " · " + fmt(a.hours) + " h · " + (a.justified === 1 ? "Justificada" : "Sin justificar") + (a.note ? " · " + a.note : ""), 16, y); y += 6;
+        if (y > 275) { doc.addPage(); y = 18; }
+      });
+      doc.save("informe-faltas-" + currentUser.usuario + ".pdf");
+      toast("PDF exportado");
+    }
+    function importData(file) {
+      if (file.size > 2 * 1024 * 1024) { toast("El archivo es demasiado grande (máx. 2 MB)"); return; }
+      file.text().then(function (txt) {
+        var body;
+        try { body = JSON.parse(txt); } catch (e) { toast("El archivo no es válido"); return; }
+        if (!body || !Array.isArray(body.asignaturas)) { toast("No es una copia de Control de Faltas"); return; }
+        openConfirm("Importar copia", "Se reemplazarán tus asignaturas y faltas actuales por las del archivo, sin mezclar datos. ¿Continuar?", "Importar", function () {
+          var uid = currentUser.id;
+          var old = DB.subjects.filter(function (s) { return s.userId === uid; }).map(function (s) { return s.id; });
+          DB.absences = DB.absences.filter(function (a) { return old.indexOf(a.subjectId) === -1; });
+          DB.subjects = DB.subjects.filter(function (s) { return s.userId !== uid; });
+          var map = {};
+          body.asignaturas.forEach(function (s) {
+            var h = Number(s && s.weeklyHours); if (!s || !(h > 0) || h > 60) return;
+            var id = DB.seq++;
+            map[s.id] = id;
+            DB.subjects.push({ id: id, userId: uid, name: String(s.name || "Asignatura").slice(0, 80), weeklyHours: h, color: COLORS[s.color] ? s.color : "indigo",
+              exclusion: EXCLUSIONS[s.exclusion] !== undefined ? s.exclusion : "",
+              pctOverride: SUBJ_PCTS.indexOf(Number(s.pctOverride)) >= 0 ? Number(s.pctOverride) : null });
+          });
+          (Array.isArray(body.faltas) ? body.faltas : []).forEach(function (a) {
+            var h = Number(a && a.hours);
+            if (!a || !map[a.subjectId] || !(h > 0) || h > 24 || !/^\d{4}-\d{2}-\d{2}$/.test(String(a.date))) return;
+            DB.absences.push({ id: DB.seq++, subjectId: map[a.subjectId], date: String(a.date), hours: h, justified: a.justified === 1 ? 1 : 0, note: a.note ? String(a.note).slice(0, 500) : null });
+          });
+          if (body.ajustes) {
+            if (body.ajustes.courseYear === 1 || body.ajustes.courseYear === 2) currentUser.courseYear = body.ajustes.courseYear;
+            if (body.ajustes.stage && STAGES[body.ajustes.stage]) currentUser.stage = body.ajustes.stage;
+            if (SUBJ_PCTS.indexOf(Number(body.ajustes.subjPct)) >= 0) currentUser.subjPct = Number(body.ajustes.subjPct);
+            if (BASIS[body.ajustes.subjBasis]) currentUser.subjBasis = body.ajustes.subjBasis;
+            else if (body.ajustes.countJustified === 0) currentUser.subjBasis = "injust";
+            if (/^\d{4}-\d{2}-\d{2}$/.test(String(body.ajustes.startDate || ""))) currentUser.startDate = body.ajustes.startDate;
+          }
+          if (Array.isArray(body.horario)) { DB.schedule = DB.schedule.filter(function(x){return x.userId!==uid}); body.horario.forEach(function(x){ if(map[x.subjectId]) DB.schedule.push({ id: DB.seq++, userId: uid, subjectId: map[x.subjectId], weekday: Number(x.weekday)||1, start: String(x.start||"08:30"), end: String(x.end||"09:25"), room: String(x.room||"").slice(0,40), teacher: String(x.teacher||"").slice(0,60), type: x.type||"teoria" }); }); }
+          if (Array.isArray(body.tareas)) { DB.tasks = DB.tasks.filter(function(x){return x.userId!==uid}); body.tareas.forEach(function(x){ if(map[x.subjectId]) DB.tasks.push({ id: DB.seq++, userId: uid, subjectId: map[x.subjectId], title: String(x.title||"Tarea").slice(0,100), kind: x.kind||"tarea", date: String(x.date||""), weight: Number(x.weight)||null, prio: x.prio||"normal", done: !!x.done }); }); }
+          if (Array.isArray(body.notas)) { DB.grades = DB.grades.filter(function(x){return x.userId!==uid}); body.notas.forEach(function(x){ if(map[x.subjectId]) DB.grades.push({ id: DB.seq++, userId: uid, subjectId: map[x.subjectId], name: String(x.name||"Prueba").slice(0,80), score: Number(x.score)||0, weight: Number(x.weight)||0, min: Number(x.min)||null }); }); }
+          persistUser(); saveData(DB); renderAll(); toast("Datos importados correctamente, sin pérdidas");
+        });
+      }).catch(function () { toast("No se pudo leer el archivo"); });
+    }
+</script>
+
+    <script>
+    "use strict";
+    /* ================= Navegación y render general ================= */
+    function renderAll() {
+      if (!currentUser) return;
+      $("courseBadge").textContent = cfg().short + " · " + (currentUser.courseYear === 2 ? 2 : 1) + "º · " + weeks() + " semanas";
+      $("userName").textContent = currentUser.usuario;
+      $("avatarInit").textContent = (currentUser.usuario || "?").charAt(0);
+      var navKey = currentView === "detalle" ? "asignaturas" : currentView;
+      document.querySelectorAll("[data-nav]").forEach(function (b) {
+        if (b.closest(".view")) return;
+        if (b.dataset.nav === navKey) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current");
+      });
+      document.querySelectorAll(".view").forEach(function (v) { v.classList.remove("active"); });
+      $("view-" + currentView).classList.add("active");
+      if (currentView === "panel") renderPanel();
+      if (currentView === "horario" && typeof renderHorario === "function") renderHorario();
+      if (currentView === "agenda" && typeof renderAgenda === "function") renderAgenda();
+      if (currentView === "asignaturas") renderAsignaturas();
+      if (currentView === "historial") renderHistorial();
+      if (currentView === "ajustes") renderAjustes();
+      if (currentView === "detalle") { renderDetalle(); if (typeof renderGradesPomo === "function") renderGradesPomo(); }
+      window.scrollTo(0, 0);
+    }
+    document.querySelectorAll("header [data-nav], nav.tabbar [data-nav]").forEach(function (b) {
+      b.addEventListener("click", function () { currentView = b.dataset.nav; renderAll(); });
+    });
+    document.addEventListener("click", function (e) {
+      var navBtn = e.target.closest("[data-nav]");
+      if (navBtn && navBtn.closest(".view")) { currentView = navBtn.dataset.nav; renderAll(); return; }
+      var t = e.target.closest("[data-act]");
+      if (!t || !currentUser) return;
+      var id = Number(t.dataset.id);
+      if (t.dataset.act === "new-subject") openSubjectModal(null);
+      if (t.dataset.act === "edit-subject") openSubjectModal(mySubjects().filter(function (s) { return s.id === id; })[0]);
+      if (t.dataset.act === "view-subject") { detailSubjectId = id; currentView = "detalle"; renderAll(); }
+      if (t.dataset.act === "clear-day") { historyDay = null; renderAll(); }
+      if (t.dataset.act === "load-demo") { seedDemo(currentUser.id); saveData(DB); renderAll(); toast("Datos de demostración cargados"); }
+      if (t.dataset.act === "del-subject") {
+        var s = mySubjects().filter(function (x) { return x.id === id; })[0];
+        if (!s) return;
+        var snapSubject = JSON.parse(JSON.stringify(s));
+        var snapAbs = JSON.parse(JSON.stringify(DB.absences.filter(function (a) { return a.subjectId === id; })));
+        openConfirm("Eliminar asignatura", "Se eliminará «" + s.name + "» y sus " + snapAbs.length + " faltas registradas. Podrás deshacerlo justo después desde el aviso.", "Eliminar", function () {
+          DB.subjects = DB.subjects.filter(function (x) { return x.id !== id; });
+          DB.absences = DB.absences.filter(function (a) { return a.subjectId !== id; });
+          saveData(DB);
+          if (currentView === "detalle" && detailSubjectId === id) currentView = "asignaturas";
+          renderAll();
+          toast("Asignatura «" + snapSubject.name + "» eliminada", function () {
+            DB.subjects.push(snapSubject);
+            snapAbs.forEach(function (a) { DB.absences.push(a); });
+            saveData(DB); renderAll(); toast("Asignatura restaurada");
+          });
+        });
+      }
+      if (t.dataset.act === "add-absence") openAbsenceModal(id || null, null);
+      if (t.dataset.act === "edit-absence") {
+        var ab = DB.absences.filter(function (a) { return a.id === id; })[0];
+        if (ab) openAbsenceModal(ab.subjectId, ab);
+      }
+      if (t.dataset.act === "del-absence") {
+        var gone = DB.absences.filter(function (a) { return a.id === id; })[0];
+        if (!gone) return;
+        var snap = JSON.parse(JSON.stringify(gone));
+        DB.absences = DB.absences.filter(function (a) { return a.id !== id; });
+        saveData(DB); renderAll();
+        toast("Falta eliminada", function () { DB.absences.push(snap); saveData(DB); renderAll(); toast("Falta restaurada"); });
+      }
+    });
+
+    /* Atajos de teclado: F falta rápida · A asignatura · 1-4 pestañas */
+    document.addEventListener("keydown", function (e) {
+      if (!currentUser || e.metaKey || e.ctrlKey || e.altKey) return;
+      var tag = (e.target && e.target.tagName) || "";
+      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || e.target.isContentEditable) return;
+      if (document.querySelector(".modal-back.open")) return;
+      var k = e.key.toLowerCase();
+      if (k === "f") { e.preventDefault(); openAbsenceModal(null, null); }
+      else if (k === "a") { e.preventDefault(); openSubjectModal(null); }
+      else if (["1", "2", "3", "4", "5", "6"].indexOf(k) >= 0) { currentView = ["panel", "horario", "agenda", "asignaturas", "historial", "ajustes"][Number(k) - 1]; renderAll(); }
+    });
+
+    /* ================= Modales ================= */
+    function openModal(id) { $(id).classList.add("open"); }
+    function closeModal(el) { el.classList.remove("open"); }
+    document.querySelectorAll(".modal-back").forEach(function (back) {
+      back.addEventListener("click", function (e) { if (e.target === back) closeModal(back); });
+      back.querySelectorAll("[data-close]").forEach(function (b) { b.addEventListener("click", function () { closeModal(back); }); });
+    });
+    document.addEventListener("keydown", function (e) {
+      if (e.key === "Escape") document.querySelectorAll(".modal-back.open").forEach(closeModal);
+    });
+    var confirmCb = null;
+    function openConfirm(title, text, yesLabel, cb) {
+      $("confirmTitle").textContent = title;
+      $("confirmText").textContent = text;
+      $("confirmYes").textContent = yesLabel;
+      confirmCb = cb; openModal("confirmModal");
+      setTimeout(function () { $("confirmYes").focus(); }, 50);
+    }
+    $("confirmYes").addEventListener("click", function () {
+      closeModal($("confirmModal"));
+      if (confirmCb) { var cb = confirmCb; confirmCb = null; cb(); }
+    });
+
+    /* ---- Asignatura ---- */
+    var editingSubjectId = null, chosenColor = "indigo";
+    function paintColors() {
+      $("subjColors").innerHTML = Object.keys(COLORS).map(function (k) {
+        return '<button type="button" class="color-dot" data-color="' + k + '" style="background:' + COLORS[k] + '" aria-pressed="' + (chosenColor === k) + '" aria-label="Color ' + COLOR_NAMES[k] + '" title="' + COLOR_NAMES[k] + '"></button>';
+      }).join("");
+      $("subjColors").querySelectorAll("[data-color]").forEach(function (b) {
+        b.addEventListener("click", function () { chosenColor = b.dataset.color; paintColors(); });
+      });
+    }
+    function paintSubjectHint() {
+      var h = Number($("subjHours").value);
+      $("subjHoursHint").textContent = h > 0
+        ? "Horas totales del módulo: " + fmt(h * weeks()) + " h (" + fmt(h) + " h/semana × " + weeks() + " semanas). Con el umbral del " + subjPctGeneral() + " %, su límite por asignatura sería " + fmt(h * weeks() * subjPctGeneral() / 100) + " h."
+        : "Los límites se calculan según las semanas de curso (" + weeks() + " semanas).";
+    }
+    function openSubjectModal(s) {
+      editingSubjectId = s ? s.id : null;
+      chosenColor = s && COLORS[s.color] ? s.color : "indigo";
+      $("subjectModalTitle").textContent = s ? "Editar asignatura" : "Nueva asignatura";
+      $("subjectModalSub").textContent = "Indica las horas semanales: los límites por asignatura se calculan sobre las horas del módulo (" + weeks() + " semanas de curso).";
+      $("subjName").value = s ? s.name : "";
+      $("subjHours").value = s ? s.weeklyHours : "";
+      $("subjGlobal").value = s ? (s.exclusion || "") : "";
+      $("subjPct").value = s && s.pctOverride != null ? String(s.pctOverride) : "";
+      $("subjDualU").value = s && s.dualUnjustPct ? s.dualUnjustPct : "";
+      $("subjDualT").value = s && s.dualTotalPct ? s.dualTotalPct : "";
+      $("subjPrac").value = s && s.practicePct ? s.practicePct : "";
+      paintColors(); paintSubjectHint(); openModal("subjectModal");
+      setTimeout(function () { $("subjName").focus(); }, 50);
+    }
+    $("subjHours").addEventListener("input", paintSubjectHint);
+    $("subjectForm").addEventListener("submit", function (e) {
+      e.preventDefault();
+      var name = $("subjName").value.trim(), h = Number($("subjHours").value);
+      if (!name || !(h > 0)) { toast("Revisa el nombre y las horas semanales"); return; }
+      var pctVal = $("subjPct").value === "" ? null : Number($("subjPct").value);
+      if (editingSubjectId) {
+        var s = DB.subjects.filter(function (x) { return x.id === editingSubjectId; })[0];
+        if (s) { s.name = name; s.weeklyHours = h; s.color = chosenColor; s.exclusion = $("subjGlobal").value; s.pctOverride = pctVal; s.dualUnjustPct = Number($("subjDualU").value)||null; s.dualTotalPct = Number($("subjDualT").value)||null; s.practicePct = Number($("subjPrac").value)||null; }
+        toast("Asignatura actualizada");
+      } else {
+        DB.subjects.push({ id: DB.seq++, userId: currentUser.id, name: name, weeklyHours: h, color: chosenColor, exclusion: $("subjGlobal").value, pctOverride: pctVal, dualUnjustPct: Number($("subjDualU").value)||null, dualTotalPct: Number($("subjDualT").value)||null, practicePct: Number($("subjPrac").value)||null });
+        toast("Asignatura creada");
+      }
+      saveData(DB); closeModal($("subjectModal")); renderAll();
+    });
+
+    /* ---- Falta (crear y editar) ---- */
+    var editingAbsenceId = null;
+    function absenceHintFor(subjectId) {
+      var s = mySubjects().filter(function (x) { return x.id === subjectId; })[0];
+      if (!s) return;
+      var st = subjectStats(s);
+      $("absHoursHint").textContent = "En " + st.name + " llevas " + fmt(st.basis === "dual" ? st.totalHours : st.countedHours) + " h que cuentan y te quedan " + fmt(Math.max(0, st.remaining)) + " h hasta su límite por asignatura (" + st.pct + " %).";
+      $("absJustHint").textContent = st.basis === "injust"
+        ? "Si la justificas, no contará para el límite por asignatura. Para el cómputo global de anulación solo cuentan las injustificadas, siempre."
+        : st.basis === "dual"
+        ? "Con la regla dual, las injustificadas tienen su propio límite (10 %) y las totales el del umbral. Para el global de anulación solo cuentan las injustificadas."
+        : "Justificada o no, contará para el límite por asignatura (base: todas). Para el cómputo global de anulación solo cuentan las injustificadas.";
+    }
+    function syncJustPresets(){ var on = $("absJustified").checked; document.querySelectorAll("#justPresets .preset").forEach(function(b){ b.setAttribute("aria-pressed", String((b.dataset.just==="1")===on)); }); if(on){ $("absJustStatus").value = $("absJustStatus").value==="no" ? "aceptado" : $("absJustStatus").value; } }
+    function syncHourPresets(){ var v = String($("absHours").value); document.querySelectorAll("#hourPresets .preset").forEach(function(b){ b.setAttribute("aria-pressed", String(b.dataset.hours===v)); }); }
+    function openAbsenceModal(preselectId, editing) {
+      var subs = mySubjects();
+      if (!subs.length) { toast("Crea una asignatura primero"); openSubjectModal(null); return; }
+      editingAbsenceId = editing ? editing.id : null;
+      $("absenceModalTitle").textContent = editing ? "Editar falta" : "Registrar falta";
+      $("absSubject").innerHTML = subs.map(function (s) { return '<option value="' + s.id + '">' + esc(s.name) + '</option>'; }).join("");
+      $("absSubject").value = editing ? editing.subjectId : (preselectId || subs[0].id);
+      $("absDate").value = editing ? editing.date : todayIso();
+      $("absDate").max = todayIso();
+      $("absHours").value = editing ? editing.hours : 1;
+      $("absJustified").checked = editing ? editing.justified === 1 : false;
+      $("absNote").value = editing ? (editing.note || "") : "";
+      $("absType").value = editing && editing.sessionType ? editing.sessionType : "teoria";
+      $("absJustStatus").value = editing ? justStatusOf(editing) : "pendiente";
+      syncJustPresets(); syncHourPresets();
+      absenceHintFor(Number($("absSubject").value));
+      openModal("absenceModal");
+      setTimeout(function () { $("absHours").focus(); }, 50);
+    }
+    $("absSubject").addEventListener("change", function () { absenceHintFor(Number(this.value)); });
+    document.querySelectorAll("#hourPresets .preset").forEach(function(b){ b.addEventListener("click", function(){ $("absHours").value = b.dataset.hours; syncHourPresets(); }); });
+    $("absHours").addEventListener("input", syncHourPresets);
+    document.querySelectorAll("#justPresets .preset").forEach(function(b){ b.addEventListener("click", function(){ $("absJustified").checked = b.dataset.just==="1"; if(b.dataset.just==="1") $("absJustStatus").value="aceptado"; else if($("absJustStatus").value==="aceptado") $("absJustStatus").value="pendiente"; syncJustPresets(); }); });
+    $("absJustStatus").addEventListener("change", function(){ if(this.value==="aceptado"){ $("absJustified").checked = true; syncJustPresets(); } });
+    document.querySelectorAll("[data-date-preset]").forEach(function(b){ b.addEventListener("click", function(){ var d=new Date(); if(b.dataset.datePreset==="yesterday") d.setDate(d.getDate()-1); $("absDate").value = isoOf(d); }); });
+    var fabEl = $("fabAdd"); if (fabEl) fabEl.addEventListener("click", function(){ openAbsenceModal(null, null); });
+    $("absenceForm").addEventListener("submit", function (e) {
+      e.preventDefault();
+      var sid = Number($("absSubject").value), date = $("absDate").value, h = Number($("absHours").value);
+      if (!sid || !/^\d{4}-\d{2}-\d{2}$/.test(date) || !(h > 0)) { toast("Revisa la asignatura, la fecha y las horas"); return; }
+      if (date > todayIso()) { toast("No se pueden registrar faltas futuras"); return; }
+      if (editingAbsenceId) {
+        var a = DB.absences.filter(function (x) { return x.id === editingAbsenceId; })[0];
+        if (date > todayIso()) { toast("No se pueden registrar faltas futuras"); return; }
+        if (a) { a.subjectId = sid; a.date = date; a.hours = h; a.justified = $("absJustified").checked ? 1 : 0; a.note = $("absNote").value.trim() || null; a.sessionType = $("absType").value; a.justStatus = $("absJustStatus").value; if(a.justStatus==="aceptado") a.justified = 1; }
+        toast("Falta actualizada");
+      } else {
+        var js = $("absJustStatus").value;
+        DB.absences.push({ id: DB.seq++, subjectId: sid, date: date, hours: h, justified: ($("absJustified").checked || js==="aceptado") ? 1 : 0, note: $("absNote").value.trim() || null, sessionType: $("absType").value, justStatus: js });
+        toast("Falta registrada");
+      }
+      saveData(DB); closeModal($("absenceModal")); renderAll();
+    });
+
+    $("importFile").addEventListener("change", function () {
+      if (this.files && this.files[0]) importData(this.files[0]);
+      this.value = "";
+    });
+
+    /* ================= Usuario de demostración ================= */
+    function schoolDaysAgo(n) {
+      var d = new Date(); d.setHours(12, 0, 0, 0);
+      var count = 0;
+      while (count < n) { d.setDate(d.getDate() - 1); if (isSchoolDay(isoOf(d))) count++; }
+      return isoOf(d);
+    }
+    function seedDemo(userId) {
+      if (DB.subjects.some(function (s) { return s.userId === userId; })) {
+        if (!DB.schedule.some(function (x) { return x.userId === userId; })) {
+          var exIds = DB.subjects.filter(function (s) { return s.userId === userId; }).map(function (s) { return s.id; });
+          [[0,1,"08:30","10:20","Taller 1","teoria"],[1,2,"08:30","10:20","Aula 204","practica"],[0,4,"11:40","13:30","Taller 1","practica"]].forEach(function (r) { if (exIds[r[0]]) DB.schedule.push({ id: DB.seq++, userId: userId, subjectId: exIds[r[0]], weekday: r[1], start: r[2], end: r[3], room: r[4], teacher: "", type: r[5] }); });
+          saveData(DB);
+        }
+        return;
+      }
+      var defs = [
+        { name: "Instalaciones de radiocomunicaciones", weeklyHours: 6, color: "indigo" },
+        { name: "Infraestructuras de redes de datos", weeklyHours: 5, color: "sky" },
+        { name: "Sistemas informáticos", weeklyHours: 4, color: "teal" },
+        { name: "Electrónica aplicada", weeklyHours: 5, color: "violet" }
+      ];
+      var ids = defs.map(function (d) {
+        var id = DB.seq++;
+        DB.subjects.push({ id: id, userId: userId, name: d.name, weeklyHours: d.weeklyHours, color: d.color, exclusion: "", pctOverride: null });
+        return id;
+      });
+      var seed = [
+        [0, 3, 2, 0, "Médico"], [0, 6, 3, 1, ""], [0, 11, 2, 1, ""],
+        [1, 2, 2, 1, ""], [1, 8, 5, 0, "Autobús perdido"], [1, 15, 2, 0, ""],
+        [2, 5, 4, 0, ""], [2, 13, 2, 1, "Dentista"],
+        [3, 4, 3, 0, ""], [3, 9, 2, 0, ""], [3, 18, 5, 1, "Competición deportiva"]
+      ];
+      var schDefs=[[0,1,"08:30","10:20","Taller 1","teoria"],[1,1,"10:45","12:35","Aula 204","teoria"],[2,2,"08:30","10:20","Lab. sistemas","practica"],[3,3,"09:25","11:15","Taller 2","practica"],[0,4,"11:40","13:30","Taller 1","practica"],[1,5,"08:30","10:20","Aula 101","teoria"]];
+      schDefs.forEach(function(r){ DB.schedule.push({ id: DB.seq++, userId: userId, subjectId: ids[r[0]], weekday: r[1], start: r[2], end: r[3], room: r[4], teacher: "", type: r[5] }); });
+      var tmD=new Date(); tmD.setDate(tmD.getDate()+1);
+      DB.tasks.push({ id: DB.seq++, userId: userId, subjectId: ids[0], title: "Memoria de práctica de radiocomunicaciones", kind: "entrega", date: isoOf(tmD), weight: 20, prio: "alta", done: false });
+      DB.grades.push({ id: DB.seq++, userId: userId, subjectId: ids[0], name: "Parcial 1", score: 6.5, weight: 30, min: 4 });
+      seed.forEach(function (row) {
+        DB.absences.push({ id: DB.seq++, subjectId: ids[row[0]], date: schoolDaysAgo(row[1]), hours: row[2], justified: row[3], note: row[4] || null });
+      });
+    }
+
+    /* ================= Sesión ================= */
+    function showApp() { $("authView").classList.add("hidden"); $("appView").classList.remove("hidden"); renderAll(); }
+    function showAuth() { $("appView").classList.add("hidden"); $("authView").classList.remove("hidden"); }
+    function startSession(user) {
+      var token = randomToken();
+      DB.sessions[token] = user.id; saveData(DB);
+      try { localStorage.setItem(TOKEN_KEY, token); } catch (e) {}
+      currentUser = user; currentView = "panel"; showApp();
+    }
+    function logout() {
+      try {
+        var tok = localStorage.getItem(TOKEN_KEY);
+        if (tok) { delete DB.sessions[tok]; saveData(DB); }
+        localStorage.removeItem(TOKEN_KEY);
+      } catch (e) {}
+      currentUser = null; showAuth();
+    }
+    $("logoutBtn").addEventListener("click", logout);
+    $("demoBtn").addEventListener("click", function () {
+      var demo = DB.users.filter(function (u) { return u.usuario === "demo"; })[0];
+      if (!demo) {
+        demo = { id: DB.seq++, usuario: "demo", pass: hashStr("demo:demo"), courseYear: 2, stage: "fp", startDate: null, subjPct: 25, subjBasis: "todas", demo: true };
+        DB.users.push(demo);
+      }
+      seedDemo(demo.id); saveData(DB);
+      startSession(demo);
+      toast("Has entrado con el usuario de demostración");
+    });
+
+    var authMode = "login";
+    function paintAuthMode() {
+      $("segLogin").setAttribute("aria-pressed", authMode === "login");
+      $("segRegister").setAttribute("aria-pressed", authMode === "register");
+      $("authTitle").textContent = authMode === "login" ? "Iniciar sesión" : "Crea tu cuenta";
+      $("authSub").textContent = authMode === "login" ? "Tus asignaturas y faltas, tal como las dejaste." : "Elige un usuario y una contraseña para este navegador.";
+      $("authSubmit").textContent = authMode === "login" ? "Entrar" : "Crear cuenta y entrar";
+      $("authPass").setAttribute("autocomplete", authMode === "login" ? "current-password" : "new-password");
+      $("authError").classList.remove("show");
+    }
+    $("segLogin").addEventListener("click", function () { authMode = "login"; paintAuthMode(); });
+    $("segRegister").addEventListener("click", function () { authMode = "register"; paintAuthMode(); });
+    $("authForm").addEventListener("submit", function (e) {
+      e.preventDefault();
+      var name = $("authUser").value.trim(), pass = $("authPass").value;
+      var err = $("authError");
+      function fail(msg) { err.textContent = msg; err.classList.add("show"); }
+      var found = DB.users.filter(function (u) { return u.usuario.toLowerCase() === name.toLowerCase(); })[0];
+      if (authMode === "register") {
+        if (name.length < 3) return fail("El usuario debe tener al menos 3 caracteres");
+        if (pass.length < 4) return fail("La contraseña debe tener al menos 4 caracteres");
+        if (found) return fail("Ese usuario ya existe en este navegador");
+        found = { id: DB.seq++, usuario: name, pass: hashStr(name.toLowerCase() + ":" + pass), courseYear: 1, stage: "fp", startDate: null, subjPct: 25, subjBasis: "todas" };
+        DB.users.push(found); saveData(DB);
+        startSession(found); toast("Cuenta creada. ¡Bienvenido!");
+      } else {
+        if (!found || found.pass !== hashStr(found.usuario.toLowerCase() + ":" + pass)) return fail("Usuario o contraseña incorrectos");
+        startSession(found);
+      }
+    });
+
+    /* ================= Arranque =================
+       Se espera a DOMContentLoaded: el Panel usa funciones del último bloque
+       de la página (hoyHTML, avisosHTML, backupHTML, renderHorario…), que aún
+       no existen cuando este bloque se ejecuta. Arrancar aquí mismo hacía que
+       showApp() fallara a mitad (cabecera pintada, Panel vacío) y el catch
+       devolviera a la pantalla de acceso pese a estar los datos cargados. */
+    function initApp() {
+      try {
+        var tok = localStorage.getItem(TOKEN_KEY);
+        var uid = tok ? DB.sessions[tok] : null;
+        var u = uid ? DB.users.filter(function (x) { return x.id === uid; })[0] : null;
+        if (u) { currentUser = u; showApp(); return; }
+      } catch (e) {}
+      showAuth(); paintAuthMode();
+    }
+    if (document.readyState === "loading") {
+      document.addEventListener("DOMContentLoaded", initApp);
+    } else {
+      initApp();
+    }
+    </script>
+<script>
+"use strict";
+/* ============ Extra: Horario, Hoy, Agenda, Notas, Pomodoro, Tutor, ICS, Rayuela ============ */
+function mins(t){ var p=String(t||"00:00").split(":"); return Number(p[0])*60+Number(p[1]); }
+function durH(e){ return Math.max(0.5, Math.round((mins(e.end)-mins(e.start))/30)/2); }
+function subjName(id){ var s=mySubjects().filter(function(x){return x.id===id})[0]; return s?s.name:"Módulo"; }
+function subjColor(id){ var s=mySubjects().filter(function(x){return x.id===id})[0]; return s?(COLORS[s.color]||COLORS.indigo):COLORS.indigo; }
+function todayClasses(){ var wd=new Date().getDay(); if(wd===0||wd===6) return []; return mySchedule().filter(function(e){return e.weekday===wd}); }
+function classBlockHTML(e, withQA){
+  var now=new Date(), cur=now.getHours()*60+now.getMinutes(), isNow=cur>=mins(e.start)&&cur<mins(e.end), isPast=cur>=mins(e.end);
+  var h='<div class="class-blk '+(e.type==="practica"?"practica":"")+(isNow?" now":"")+'" style="border-left-color:'+subjColor(e.subjectId)+'">'
+    +'<p class="tm">'+esc(e.start)+'–'+esc(e.end)+' · '+fmt(durH(e))+' h'+(isNow?' · <span class="nowline">AHORA</span>':isPast?' · ya pasó':'')+'</p>'
+    +'<p class="nm">'+esc(subjName(e.subjectId))+'</p>'
+    +'<p class="mt">'+(e.type==="practica"?"Práctica / taller":e.type==="fct"?"FCT / empresa":"Teoría")+(e.room?' · '+esc(e.room):'')+(e.teacher?' · '+esc(e.teacher):'')+'</p>';
+  if(withQA){
+    h+='<div class="qa-row" role="group" aria-label="Apuntar falta en esta clase de hoy">'
+      +'<button type="button" class="ghostbtn" data-qa="'+e.id+'" data-h="1">Falté 1 h</button>'
+      +'<button type="button" class="ghostbtn" data-qa="'+e.id+'" data-h="2">Falté 2 h</button>'
+      +'<button type="button" class="ghostbtn" data-qa="'+e.id+'" data-h="all">Toda la sesión ('+fmt(durH(e))+' h)</button>'
+      +'<label style="display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600"><input type="checkbox" data-qa-just="'+e.id+'" style="width:20px;height:20px" /> Justificada</label></div>'
+      +'<p style="font-size:12px;color:var(--muted);margin-top:6px">Sin tocar nada = presente. Solo se apuntan las ausencias, y nunca de días futuros.</p>';
+  }
+  return h+'</div>';
+}
+function hoyHTML(){
+  var cls=todayClasses(), wd=new Date().getDay();
+  var head='<section class="card" aria-label="Hoy"><div class="section-head"><div><h2>Hoy · '+esc(new Intl.DateTimeFormat("es-ES",{weekday:"long",day:"numeric",month:"long"}).format(new Date()))+'</h2><p class="sub">Tu horario real de hoy. La clase actual va marcada y la siguiente es la primera que aún no ha empezado.</p></div><button type="button" class="btn btn-outline btn-sm" data-nav="horario">Ver semana completa</button></div>';
+  if(!mySchedule().length) return head+'<p class="sub" style="margin-top:10px">Todavía no tienes horario. Añádelo en <strong>Horario</strong> y podrás apuntar cada falta de hoy en 1–2 toques, sin rellenar formularios.</p></section>';
+  if(wd===0||wd===6) return head+'<p class="sub" style="margin-top:10px">Hoy es fin de semana: no hay clases en tu horario.</p></section>';
+  if(!cls.length) return head+'<p class="sub" style="margin-top:10px">Hoy no tienes clases en tu horario.</p></section>';
+  var now=new Date(), cur=now.getHours()*60+now.getMinutes();
+  var next=cls.filter(function(e){return mins(e.start)>cur})[0], current=cls.filter(function(e){return cur>=mins(e.start)&&cur<mins(e.end)})[0];
+  var info='<p style="font-size:14px;margin:10px 0">'+(current?('Ahora: <strong>'+esc(subjName(current.subjectId))+'</strong> ('+esc(current.start)+'–'+esc(current.end)+'). '):'Ahora no hay clase en curso. ')+(next?('Siguiente: <strong>'+esc(subjName(next.subjectId))+'</strong> a las '+esc(next.start)+'.'):'No queda ninguna clase hoy.')+'</p>';
+  return head+info+'<div class="timeline">'+cls.map(function(e){return classBlockHTML(e,true)}).join("")+'</div></section>';
+}
+function avisosHTML(statsList){
+  var out=[], abs=myAbsences(), today=todayIso();
+  statsList.forEach(function(st){ if(st.remaining<=2&&st.remaining>0) out.push({c:"danger",t:"Te quedan solo "+fmt(st.remaining)+" h en "+st.name+" antes de su límite. Piensa bien antes de faltar ahí."}); else if(st.status==="alert") out.push({c:"warn",t:st.name+": has llegado al 80 % de su límite ("+fmt(st.countedHours)+" h de "+fmt(st.limit)+" h)."}); });
+  abs.filter(function(a){return a.justified!==1 && justStatusOf(a)!=="aceptado"}).slice(0,4).forEach(function(a){ var dl=justDeadline(a); out.push({c: dl<today?"danger":"warn", t:"Justificante pendiente en "+a.subjectName+" ("+fmtDateShort(a.date)+"): "+justStatusOf(a)+", plazo "+justHours()+" h, entrégalo antes del "+fmtDateShort(dl)+(dl<today?" — plazo pasado, entrégalo hoy":"")+"."}); });
+  var tm=new Date(); tm.setDate(tm.getDate()+1); var tmIso=isoOf(tm);
+  myTasks().filter(function(x){return !x.done && (x.date===today||x.date===tmIso)}).forEach(function(x){ out.push({c:"warn",t:(x.date===today?"Hoy":"Mañana")+" · "+(x.kind==="examen"?"Examen":"Entrega/tarea")+": "+x.title+" ("+subjName(x.subjectId)+")."}); });
+  if(!out.length) return "";
+  return '<section aria-label="Avisos al abrir la app"><h2 style="font-size:16px;margin-bottom:8px">Avisos de hoy</h2><div style="display:grid;gap:8px" role="status">'+out.slice(0,5).map(function(n){return '<div class="notice '+n.c+'"><span aria-hidden="true">'+(n.c==="danger"?"●":"◐")+'</span><span>'+esc(n.t)+'</span></div>'}).join("")+'</div><p style="font-size:12.5px;color:var(--muted);margin-top:8px">Avisos locales calculados al abrir la app con tus datos reales. Sin servidor no hay avisos push con la app cerrada.</p></section>';
+}
+function backupHTML(){
+  var last=null; try{ last=localStorage.getItem("cf_last_export"); }catch(e){}
+  var old = !last || (Date.now()-new Date(last).getTime() > 14*24*3600*1000);
+  if(!old) return "";
+  return '<div class="notice warn" role="status"><span aria-hidden="true">◆</span><span><strong>Copia de seguridad:</strong> tus datos viven solo en este navegador y se pierden si lo borras. '+(last?("Última copia: "+fmtDateShort(String(last).slice(0,10))+". "):"Todavía no has exportado ninguna copia. ")+'Haz una en <strong>Ajustes → Copia de seguridad</strong> (JSON reimportable).</span></div>';
+}
+function patternsHTML(){
+  var abs=myAbsences(); if(abs.length<3) return '<p class="sub">Con 3 o más faltas verás aquí en qué día de la semana faltas más.</p>';
+  var by={}; abs.forEach(function(a){ var wd=new Date(a.date+"T12:00:00").getDay(); by[wd]=(by[wd]||0)+(Number(a.hours)||0); });
+  var names=["domingo","lunes","martes","miércoles","jueves","viernes","sábado"]; var best=null,bv=0; Object.keys(by).forEach(function(k){ if(by[k]>bv){bv=by[k];best=k;} });
+  var unjust=abs.filter(function(a){return a.justified!==1}).length;
+  return '<p style="font-size:14px;line-height:1.6">Día con más horas de falta: <strong>'+names[best]+'</strong> ('+fmt(bv)+' h). Registros sin justificar: <strong>'+unjust+' de '+abs.length+'</strong>. Es un resumen de tus registros reales, no una predicción.</p>';
+}
+/* ---- Horario view ---- */
+var editingSchedId=null;
+function renderHorario(){
+  var el=$("view-horario"), days=["Lunes","Martes","Miércoles","Jueves","Viernes"], sch=mySchedule();
+  var grid=days.map(function(dn,idx){ var items=sch.filter(function(e){return e.weekday===idx+1});
+    return '<div class="sched-day"><h3>'+dn+'</h3>'+(items.length?items.map(function(e){ return classBlockHTML(e,false)+'<div class="qa-row"><button type="button" class="ghostbtn" data-edit-sched="'+e.id+'">Editar</button><button type="button" class="ghostbtn danger" data-del-sched="'+e.id+'">Eliminar</button></div>'; }).join(""):'<p style="font-size:13px;color:var(--muted)">Sin clases</p>')+'</div>'; }).join("");
+  el.innerHTML='<div class="section-head"><div><h2 style="font-size:20px">Horario semanal</h2><p class="page-intro">Tu horario real del centro: módulo, hora, aula, profesor y si es teoría o práctica. Desde el Panel, en «Hoy», apuntas la falta de cada clase en 1–2 toques.</p></div><div class="fab-row"><button type="button" class="btn btn-outline" id="icsBtn">Exportar .ics</button><button type="button" class="btn btn-outline" id="tplBtn">Plantilla 2.º Instalaciones de Telecomunicaciones</button><button type="button" class="btn btn-primary" id="newSchedBtn">+ Añadir clase</button></div></div>'
+    + hoyHTML()
+    + '<div class="sched-grid">'+grid+'</div>'
+    + '<section class="card"><h2>Patrones de tus faltas</h2><div style="margin-top:8px">'+patternsHTML()+'</div><p class="sub" style="margin-top:8px">Modo FCT: marca la asignatura como FCT al crearla y sus clases como «FCT / empresa» en el horario; queda fuera del cómputo global de horas en el centro, con su propio conteo en su tarjeta.</p></section>';
+  $("newSchedBtn").addEventListener("click",function(){ openSchedModal(null); });
+  $("icsBtn").addEventListener("click", exportICS);
+  $("tplBtn").addEventListener("click", loadTemplate);
+  el.querySelectorAll("[data-edit-sched]").forEach(function(b){ b.addEventListener("click",function(){ openSchedModal(DB.schedule.filter(function(x){return x.id===Number(b.dataset.editSched)})[0]); }); });
+  el.querySelectorAll("[data-del-sched]").forEach(function(b){ b.addEventListener("click",function(){ var id=Number(b.dataset.delSched); var snap=JSON.parse(JSON.stringify(DB.schedule.filter(function(x){return x.id===id})[0])); DB.schedule=DB.schedule.filter(function(x){return x.id!==id}); saveData(DB); renderAll(); toast("Clase eliminada del horario", function(){ DB.schedule.push(snap); saveData(DB); renderAll(); }); }); });
+}
+function openSchedModal(e){
+  if(!mySubjects().length){ toast("Crea una asignatura primero"); return; }
+  editingSchedId=e?e.id:null; $("schedModalTitle").textContent=e?"Editar clase":"Añadir clase al horario";
+  $("schSubject").innerHTML=mySubjects().map(function(s){return '<option value="'+s.id+'">'+esc(s.name)+'</option>'}).join("");
+  if(e){ $("schSubject").value=e.subjectId; $("schDay").value=e.weekday; $("schStart").value=e.start; $("schEnd").value=e.end; $("schRoom").value=e.room||""; $("schTeacher").value=e.teacher||""; $("schType").value=e.type||"teoria"; }
+  openModal("schedModal");
+}
+function loadTemplate(){
+  var names=["Instalaciones de radiocomunicaciones","Infraestructuras de redes de datos y sistemas de telefonía","Instalaciones domóticas","Circuito cerrado de televisión y seguridad electrónica","Electrónica aplicada","Equipos microinformáticos","Formación y orientación laboral","Empresa e iniciativa emprendedora"];
+  var added=0; names.forEach(function(n){ if(!mySubjects().some(function(s){return s.name===n})){ DB.subjects.push({id:DB.seq++,userId:currentUser.id,name:n,weeklyHours:4,color:"indigo",exclusion:"",pctOverride:null}); added++; } });
+  saveData(DB); renderAll(); toast(added?("Plantilla cargada: "+added+" módulos de 2.º. Ajusta las horas semanales reales de tu centro en cada asignatura."):"La plantilla ya estaba cargada");
+}
+function exportICS(){
+  function escI(s){ return String(s||"").replace(/\\/g,"\\\\").replace(/;/g,"\\;").replace(/,/g,"\\,").replace(/\n/g,"\\n"); }
+  var lines=["BEGIN:VCALENDAR","VERSION:2.0","PRODNAME:-//Control de Faltas//ES"];
+  var byday={1:"MO",2:"TU",3:"WE",4:"TH",5:"FR"};
+  mySchedule().forEach(function(e,i){ var d=new Date(startDate()+"T12:00:00"); while(d.getDay()!==e.weekday) d.setDate(d.getDate()+1); var ds=isoOf(d).replace(/-/g,""); lines.push("BEGIN:VEVENT","UID:sch"+e.id+"@controlfaltas","DTSTART:"+ds+"T"+e.start.replace(":","")+"00","DTEND:"+ds+"T"+e.end.replace(":","")+"00","RRULE:FREQ=WEEKLY;BYDAY="+byday[e.weekday],"SUMMARY:"+escI(subjName(e.subjectId)),"LOCATION:"+escI(e.room||""),"END:VEVENT"); });
+  myTasks().filter(function(x){return !x.done}).forEach(function(x){ lines.push("BEGIN:VEVENT","UID:task"+x.id+"@controlfaltas","DTSTART;VALUE=DATE:"+String(x.date).replace(/-/g,""),"SUMMARY:"+escI((x.kind==="examen"?"Examen: ":"")+x.title+" · "+subjName(x.subjectId)),"END:VEVENT"); });
+  lines.push("END:VCALENDAR");
+  downloadBlob(new Blob([lines.join("\r\n")],{type:"text/calendar"}),"horario-y-agenda.ics"); toast("Archivo .ics exportado: impórtalo en Google Calendar o en el calendario del móvil");
+}
+/* ---- Agenda: tareas/exámenes + pomodoro global ---- */
+var editingTaskId=null, editingGradeSubject=null;
+function renderAgenda(){
+  var el=$("view-agenda"), tasks=myTasks(), today=todayIso();
+  var tm=new Date(); tm.setDate(tm.getDate()+1); var tmIso=isoOf(tm);
+  function row(x){ var left=Math.round((new Date(x.date+"T12:00:00")-new Date(today+"T12:00:00"))/86400000); var when=left<0?("hace "+(-left)+" d"):left===0?"hoy":left===1?"mañana":("en "+left+" d");
+    return '<div class="task-row"><input type="checkbox" data-task-done="'+x.id+'" '+(x.done?"checked":"")+' style="width:22px;height:22px;flex:none;margin-top:2px" aria-label="Marcar hecho: '+esc(x.title)+'" /><div style="flex:1"><p style="font-weight:600;font-size:14.5px">'+esc(x.title)+' <span class="badge '+(x.kind==="examen"?"badge-alert":"badge-neutral")+'">'+esc(x.kind)+'</span>'+(x.prio==="alta"?' <span class="badge badge-danger">alta</span>':'')+'</p><p style="font-size:13px;color:var(--muted)">'+esc(subjName(x.subjectId))+' · '+fmtDate(x.date)+' · '+when+(x.weight?' · peso '+x.weight+' %':'')+'</p></div><button type="button" class="ghostbtn danger" data-task-del="'+x.id+'">Eliminar</button></div>'; }
+  var upcoming=tasks.filter(function(x){return !x.done});
+  el.innerHTML='<div class="section-head"><div><h2 style="font-size:20px">Agenda</h2><p class="page-intro">Tareas, entregas y exámenes por módulo, con cuenta atrás. Lo de hoy y mañana va primero. Se anota a mano (no hay sincronización con Classroom) y queda solo en este dispositivo.</p></div><button type="button" class="btn btn-primary" id="newTaskBtn">+ Añadir tarea / examen</button></div>'
+    +'<section class="card"><h2>Hoy y mañana</h2>'+(upcoming.filter(function(x){return x.date===today||x.date===tmIso}).length?upcoming.filter(function(x){return x.date===today||x.date===tmIso}).map(row).join(""):'<p class="sub" style="margin-top:8px">Nada vence hoy ni mañana.</p>')+'</section>'
+    +'<section class="card"><h2>Todo lo pendiente</h2>'+(upcoming.length?upcoming.map(row).join(""):'<p class="sub" style="margin-top:8px">No hay tareas pendientes. Añade la próxima entrega o examen en cuanto te lo digan en clase.</p>')+'</section>'
+    +(tasks.filter(function(x){return x.done}).length?'<section class="card"><h2>Hecho</h2>'+tasks.filter(function(x){return x.done}).map(row).join("")+'</section>':'')
+    +'<section class="card"><h2>Estudio · Pomodoro</h2><div id="pomoBox"></div></section>';
+  $("newTaskBtn").addEventListener("click",function(){ openTaskModal(); });
+  el.querySelectorAll("[data-task-done]").forEach(function(c){ c.addEventListener("change",function(){ var x=DB.tasks.filter(function(y){return y.id===Number(c.dataset.taskDone)})[0]; if(x){x.done=c.checked; saveData(DB); renderAll();} }); });
+  el.querySelectorAll("[data-task-del]").forEach(function(b){ b.addEventListener("click",function(){ var id=Number(b.dataset.taskDel); var snap=JSON.parse(JSON.stringify(DB.tasks.filter(function(x){return x.id===id})[0])); DB.tasks=DB.tasks.filter(function(x){return x.id!==id}); saveData(DB); renderAll(); toast("Eliminado",function(){DB.tasks.push(snap); saveData(DB); renderAll();}); }); });
+  renderPomoInto($("pomoBox"), detailSubjectId);
+}
+function openTaskModal(){
+  if(!mySubjects().length){ toast("Crea una asignatura primero"); return; }
+  $("taskSubject").innerHTML=mySubjects().map(function(s){return '<option value="'+s.id+'">'+esc(s.name)+'</option>'}).join("");
+  $("taskDate").value=todayIso(); openModal("taskModal");
+}
+/* ---- Grades + Pomodoro in detail ---- */
+function gradeCalc(sid){
+  var gs=myGrades(sid), wDone=0, pts=0, belowMin=[];
+  gs.forEach(function(g){ wDone+=Number(g.weight)||0; pts+=(Number(g.score)||0)*(Number(g.weight)||0)/100; if(g.min!=null && Number(g.score)<Number(g.min)) belowMin.push(g.name); });
+  var avg=wDone>0?pts/(wDone/100):0, rest=Math.max(0,100-wDone);
+  var need=rest>0?Math.max(0,(5-pts)/(rest/100)):null;
+  return {gs:gs,wDone:wDone,pts:pts,avg:avg,rest:rest,need:need,belowMin:belowMin};
+}
+function renderGradesPomo(){
+  var gb=$("gradesBox"); if(gb && detailSubjectId){ var c=gradeCalc(detailSubjectId);
+    gb.innerHTML=(c.gs.length?c.gs.map(function(g){ return '<div class="task-row"><div style="flex:1"><p style="font-weight:600;font-size:14.5px">'+esc(g.name)+'</p><p style="font-size:13px;color:var(--muted)">Peso '+g.weight+' %'+(g.min!=null?' · mínima '+fmt(g.min):'')+'</p></div><span class="mono" style="font-weight:700;font-size:17px">'+fmt(g.score)+'</span><button type="button" class="ghostbtn danger" data-grade-del="'+g.id+'">Eliminar</button></div>'; }).join(""):'<p class="sub" style="margin-top:8px">Sin notas todavía en este módulo.</p>')
+      +'<p style="font-size:14.5px;margin-top:12px;line-height:1.6">Evaluado: <strong>'+fmt(c.wDone)+' %</strong> · Media actual: <strong class="mono">'+fmt(c.avg)+'</strong> · Puntos asegurados: <strong class="mono">'+fmt(c.pts)+' de 10</strong>'+(c.rest>0?(' · Te queda el '+fmt(c.rest)+' %: necesitas una media de <strong class="mono">'+fmt(c.need)+'</strong> en lo que queda para llegar al 5.'):' · Sin peso pendiente.')+(c.belowMin.length?(' <span style="color:var(--danger);font-weight:600">Ojo: por debajo de la nota mínima en '+esc(c.belowMin.join(", "))+', puede que esa parte no medie.</span>'):'')+'</p>'
+      +'<div style="margin-top:12px"><button type="button" class="btn btn-primary btn-sm" id="newGradeBtn">+ Añadir nota</button></div>';
+    var nb=$("newGradeBtn"); if(nb) nb.addEventListener("click",function(){ editingGradeSubject=detailSubjectId; openModal("gradeModal"); });
+    gb.querySelectorAll("[data-grade-del]").forEach(function(b){ b.addEventListener("click",function(){ var id=Number(b.dataset.gradeDel); DB.grades=DB.grades.filter(function(x){return x.id!==id}); saveData(DB); renderAll(); }); });
+  }
+  var pb=document.querySelector("#view-detalle #pomoBox"); if(pb) renderPomoInto(pb, detailSubjectId);
+}
+var pomoTimer=null, pomoLeft=25*60, pomoRunning=false;
+function renderPomoInto(box, sid){
+  if(!box) return;
+  var totalWeek=DB.study.filter(function(x){return x.userId===currentUser.id}).reduce(function(n,x){return n+(Number(x.minutes)||0)},0);
+  box.innerHTML='<p class="sub">25 minutos de foco y 5 de descanso, contados por módulo. Tiempo de estudio guardado en total: <strong style="color:var(--text)">'+totalWeek+' min</strong>.</p><p class="pomo" id="pomoClock">25:00</p><div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap"><button type="button" class="btn btn-primary" id="pomoStart">Empezar 25 min</button><button type="button" class="btn btn-outline" id="pomoStop">Parar y guardar</button></div>';
+  var clock=box.querySelector("#pomoClock");
+  function paint(){ var m=Math.floor(pomoLeft/60), s=pomoLeft%60; clock.textContent=(m<10?"0":"")+m+":"+(s<10?"0":"")+s; }
+  box.querySelector("#pomoStart").addEventListener("click",function(){ if(pomoRunning) return; pomoRunning=true; pomoTimer=setInterval(function(){ pomoLeft--; paint(); if(pomoLeft<=0){ stopPomo(true); } },1000); });
+  function stopPomo(finished){ clearInterval(pomoTimer); pomoRunning=false; var doneMin=25-Math.ceil(pomoLeft/60); if(sid && doneMin>0){ DB.study.push({id:DB.seq++,userId:currentUser.id,subjectId:sid,date:todayIso(),minutes:finished?25:doneMin}); saveData(DB); } pomoLeft=25*60; paint(); toast(finished?"Pomodoro terminado: 25 min guardados":"Tiempo de estudio guardado"); if(currentView==="detalle"||currentView==="agenda") renderAll(); }
+  box.querySelector("#pomoStop").addEventListener("click",function(){ if(pomoRunning||pomoLeft<25*60) stopPomo(false); });
+  paint();
+}
+/* ---- Rayuela ---- */
+function renderRayuela(){
+  var box=$("rayuelaBox"); if(!box) return;
+  box.innerHTML='<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px"><div class="field" style="margin:0"><label class="flabel" for="raySubject">Módulo</label><select id="raySubject">'+mySubjects().map(function(s){return '<option value="'+s.id+'">'+esc(s.name)+'</option>'}).join("")+'</select></div><div class="field" style="margin:0"><label class="flabel" for="rayHours">Horas sin justificar según Rayuela</label><input type="number" id="rayHours" min="0" step="0.5" placeholder="Ej.: 8" /></div></div><p id="rayOut" style="font-size:14px;margin-top:12px;line-height:1.6"></p><div style="margin-top:10px"><button type="button" class="btn btn-outline" id="rayAddBtn">Añadir la diferencia a mi conteo</button></div><p class="sub" style="margin-top:10px">El ajuste se guarda como una falta de hoy con la nota «Ajuste conciliación Rayuela», para que puedas editarla o borrarla si te equivocas.</p>';
+  function calc(){ var sid=Number($("raySubject").value), rv=Number($("rayHours").value)||0; var st=subjectStats(mySubjects().filter(function(s){return s.id===sid})[0]); var diff=Math.round((rv-st.unjustifiedHours)*2)/2; $("rayOut").innerHTML='Rayuela dice <strong>'+fmt(rv)+' h</strong> sin justificar · Tú tienes <strong>'+fmt(st.unjustifiedHours)+' h</strong> · Diferencia: <strong>'+fmt(diff)+' h</strong>'+(diff>0?' (te faltan horas por apuntar)':diff<0?' (tienes más apuntadas que Rayuela: revisa duplicados)':' (coincide)'); return diff; }
+  $("raySubject").addEventListener("change",calc); $("rayHours").addEventListener("input",calc); calc();
+  $("rayAddBtn").addEventListener("click",function(){ var diff=calc(); if(diff<=0){ toast("No hay diferencia positiva que añadir"); return; } DB.absences.push({id:DB.seq++,subjectId:Number($("raySubject").value),date:todayIso(),hours:diff,justified:0,note:"Ajuste conciliación Rayuela",sessionType:"teoria",justStatus:"pendiente"}); saveData(DB); toast("Diferencia añadida a tu conteo"); renderAll(); });
+}
+/* ---- Tutor PDF: 1 page ---- */
+function exportTutorPDF(){
+  if(!window.jspdf||!window.jspdf.jsPDF){ toast("No se pudo cargar el generador de PDF. Prueba con CSV o JSON."); return; }
+  var doc=new window.jspdf.jsPDF(); var statsList=mySubjects().map(subjectStats); var g=globalStats(statsList); var ds=daysStreak(); var y=14;
+  doc.setFontSize(15); doc.setFont("helvetica","bold"); doc.text("Informe de asistencia para el tutor",14,y); y+=6;
+  doc.setFontSize(9.5); doc.setFont("helvetica","normal");
+  doc.text(currentUser.usuario+" · "+cfg().name+" · "+(currentUser.courseYear===2?2:1)+"º · "+new Intl.DateTimeFormat("es-ES",{dateStyle:"long"}).format(new Date())+" · Limite por modulo: "+subjPctGeneral()+" %"+(statsList.some(function(s){return s.hasDual})?" (con doble limite donde se indica)":""),14,y); y+=8;
+  doc.setFont("helvetica","bold"); doc.text("Modulo",14,y); doc.text("Horas",86,y); doc.text("Just.",112,y); doc.text("Sin just.",132,y); doc.text("% faltas",156,y); doc.text("Quedan",180,y); y+=2; doc.line(14,y,196,y); y+=5; doc.setFont("helvetica","normal");
+  statsList.forEach(function(st){ if(y>248) return; var nm=st.name.length>38?st.name.slice(0,37)+"…":st.name; doc.text(nm,14,y); doc.text(fmt(st.moduleHours),86,y); doc.text(fmt(st.justifiedHours),112,y); doc.text(fmt(st.unjustifiedHours),132,y); doc.text(fmtPct(st.pctOfModule),156,y); doc.text(fmt(Math.max(0,st.remaining))+" h",180,y); y+=5.5; });
+  y+=4; doc.setFont("helvetica","bold"); doc.text("Total del curso",14,y); y+=5.5; doc.setFont("helvetica","normal");
+  if(g.applies){ doc.text("Sin justificar: "+fmt(g.unjustified)+" h de "+fmt(g.totalCourse)+" h = "+fmtPct(g.pct)+" · Limite de anulacion: "+g.limitPct+" % ("+fmt(g.limit)+" h) · Quedan "+fmt(Math.max(0,g.remaining))+" h",14,y); } else { doc.text("Bachillerato diurno: sin anulacion de oficio por faltas. Sin justificar en total: "+fmt(g.unjustified)+" h.",14,y); } y+=5.5;
+  doc.text("Dias lectivos seguidos sin justificar: racha actual "+ds.current+", maxima "+ds.max+(ds.limit?(", limite "+ds.limit+" dias"):""),14,y); y+=8;
+  doc.setFont("helvetica","bold"); doc.text("Justificantes pendientes",14,y); y+=5.5; doc.setFont("helvetica","normal");
+  var pend=myAbsences().filter(function(a){return a.justified!==1&&justStatusOf(a)!=="aceptado"});
+  if(!pend.length) doc.text("Ninguno.",14,y);
+  pend.slice(0,10).forEach(function(a){ if(y>282) return; doc.text(fmtDate(a.date)+" · "+a.subjectName+" · "+fmt(a.hours)+" h · "+justStatusOf(a)+" · entregar antes del "+fmtDateShort(justDeadline(a)),14,y); y+=5; });
+  doc.setFontSize(8); doc.text("Documento generado por el alumno con sus registros locales. Los limites por modulo los fija cada centro.",14,292);
+  doc.save("informe-tutor-"+currentUser.usuario+".pdf"); toast("Informe del tutor exportado (1 página)");
+}
+/* ---- Forms: schedule / task / grade ---- */
+document.addEventListener("DOMContentLoaded",function(){});
+$("schedForm").addEventListener("submit",function(e){ e.preventDefault(); var data={subjectId:Number($("schSubject").value),weekday:Number($("schDay").value),start:$("schStart").value,end:$("schEnd").value,room:$("schRoom").value.trim(),teacher:$("schTeacher").value.trim(),type:$("schType").value}; if(mins(data.end)<=mins(data.start)){ toast("La hora de fin debe ser después de la de inicio"); return; } if(editingSchedId){ var x=DB.schedule.filter(function(y){return y.id===editingSchedId})[0]; if(x) Object.assign(x,data); toast("Clase actualizada"); } else { data.id=DB.seq++; data.userId=currentUser.id; DB.schedule.push(data); toast("Clase añadida al horario"); } saveData(DB); closeModal($("schedModal")); renderAll(); });
+$("taskForm").addEventListener("submit",function(e){ e.preventDefault(); DB.tasks.push({id:DB.seq++,userId:currentUser.id,subjectId:Number($("taskSubject").value),title:$("taskTitle").value.trim(),kind:$("taskKind").value,date:$("taskDate").value,weight:Number($("taskWeight").value)||null,prio:$("taskPrio").value,done:false}); saveData(DB); closeModal($("taskModal")); toast("Guardado en tu agenda"); renderAll(); });
+$("gradeForm").addEventListener("submit",function(e){ e.preventDefault(); if(!editingGradeSubject){ toast("Abre primero el detalle de un módulo"); return; } DB.grades.push({id:DB.seq++,userId:currentUser.id,subjectId:editingGradeSubject,name:$("gradeName").value.trim(),score:Number($("gradeScore").value),weight:Number($("gradeWeight").value),min:$("gradeMin").value===""?null:Number($("gradeMin").value)}); saveData(DB); closeModal($("gradeModal")); toast("Nota guardada"); renderAll(); });
+/* ---- Quick-add from Hoy + simulator (delegated) ---- */
+document.addEventListener("click",function(e){
+  var qa=e.target.closest("[data-qa]"); if(qa && currentUser){ var entry=DB.schedule.filter(function(x){return x.id===Number(qa.dataset.qa)})[0]; if(!entry) return; var h=qa.dataset.h==="all"?durH(entry):Number(qa.dataset.h); var justEl=document.querySelector('[data-qa-just="'+entry.id+'"]'); var just=justEl&&justEl.checked; var newId=DB.seq++; DB.absences.push({id:newId,subjectId:entry.subjectId,date:todayIso(),hours:h,justified:just?1:0,note:"Desde el horario de hoy",sessionType:entry.type||"teoria",justStatus:just?"aceptado":"pendiente"}); saveData(DB); renderAll(); toast("Falta de "+fmt(h)+" h apuntada en "+subjName(entry.subjectId)+(just?" (justificada)":""), function(){ DB.absences=DB.absences.filter(function(a){return a.id!==newId}); saveData(DB); renderAll(); toast("Falta deshecha"); }); return; }
+});
+document.addEventListener("input",function(e){
+  var inp=e.target.closest("[data-sim-input]"); if(!inp) return; var sid=inp.dataset.simInput; var out=document.querySelector('[data-sim-out="'+sid+'"]'); var st=subjectStats(mySubjects().filter(function(s){return String(s.id)===String(sid)})[0]); if(!st||!out) return; var add=Number(inp.value)||0; var remAfter=st.remaining-add; var pctAfter=st.limit>0?Math.min(999,Math.round(((st.countedHours+add)/st.limit)*100)):0;
+  out.innerHTML = add<=0 ? "" : ("Si faltas <strong>"+fmt(add)+" h</strong> más: te quedarían <strong>"+fmt(Math.max(0,remAfter))+" h</strong> y estarías al <strong>"+pctAfter+" %</strong> de su límite. "+(remAfter<0?'<span style="color:var(--danger);font-weight:700">Superarías el límite en '+fmt(-remAfter)+' h.</span>':remAfter<=2?'<span style="color:var(--warn);font-weight:700">Quedarías a 2 h o menos del límite.</span>':'Seguirías dentro del límite.')+" Esto es solo una simulación: no se ha guardado nada.");
+});
+/* ---- PWA: register SW if available (graceful in iframe) ---- */
+try{ if("serviceWorker" in navigator){ navigator.serviceWorker.register("data:application/javascript;base64,c2VsZi5hZGRFdmVudExpc3RlbmVyKCdpbnN0YWxsJyxmdW5jdGlvbihlKXtzZWxmLnNraXBXYWl0aW5nKCl9KTsKc2VsZi5hZGRFdmVudExpc3RlbmVyKCdhY3RpdmF0ZScsZnVuY3Rpb24oZSl7ZS53YWl0VW50aWwoc2VsZi5jbGllbnRzLmNsYWltKCkpfSk7CnNlbGYuYWRkRXZlbnRMaXN0ZW5lcignZmV0Y2gnLGZ1bmN0aW9uKGUpe2UucmVzcG9uZFdpdGgoZmV0Y2goZS5yZXF1ZXN0KS5jYXRjaChmdW5jdGlvbigpe3JldHVybiBjYWNoZXMubWF0Y2goZS5yZXF1ZXN0KX0pKX0pOwo=").catch(function(){}); } }catch(e){}
+</script>
+  </body>
+</html>
