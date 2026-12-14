@@ -1070,7 +1070,7 @@
         '<p class="sub">' + esc(head) + '</p>' +
         '<div class="bar" role="progressbar" aria-valuenow="' + pct + '" aria-valuemin="0" aria-valuemax="100"><div class="bar-fill" style="width:' + Math.min(100, pct) + '%;background:var(--primary)"></div></div>' +
         '<p style="font-size:14px;margin-top:10px">Ahora mismo puedes faltar <strong class="mono">' + fmt(totalCan) + ' h</strong> en total según el ritmo, y te quedan <strong class="mono">' + fmt(totalRem) + ' h</strong> hasta el límite por asignatura en todo el curso.</p>' +
-        '<p class="explain">El ritmo reparte el límite de cada asignatura a lo largo del curso. El total del curso y los días seguidos se miran aparte, arriba.</p>' +
+        '<p class="explain">El ritmo reparte el límite de cada asignatura a lo largo del curso. El total del curso y los días seguidos se miran aparte, más abajo en este Panel.</p>' +
         '<div class="pace-grid">' + items + '</div></section>';
     }
 
@@ -1126,12 +1126,12 @@
       var quick = '<div class="quick-grid"><button type="button" class="quick-btn" data-act="add-absence"><span class="qb-ico">＋</span><span><b>Apuntar una falta</b><span>Lo más usado · 10 segundos</span></span></button><button type="button" class="quick-btn secondary" data-act="new-subject"><span class="qb-ico">+</span><span><b>Añadir asignatura</b><span>Nombre y horas a la semana</span></span></button></div>';
       el.innerHTML =
         '<div class="section-head"><div><h2 style="font-size:22px">Panel del curso</h2><p class="page-intro">Tu asistencia real, en horas: cuánto has faltado, cuánto te queda y dónde estás respecto a cada límite. Todo calculado desde tus registros, sin estimaciones.</p></div></div>' +
+        paceSectionHTML(statsList) +
         hoyHTML() + avisosHTML(statsList) + backupHTML() + hero + quick + stats +
         '<section aria-label="Asignaturas"><div class="section-head" style="margin-bottom:4px"><div><h2>Tus asignaturas — detalle por materia</h2><p class="sub" style="color:var(--muted);font-size:13.5px;margin-top:3px">Cada tarjeta es el conteo exacto de esa asignatura: horas del módulo, faltadas, justificadas, sin justificar y margen hasta su límite.</p></div><span class="badge badge-neutral">Límite: ' + subjPctGeneral() + ' % por asignatura</span></div>' +
           '<div class="subj-grid">' + statsList.map(subjectCardHTML).join("") + '</div></section>' +
         globalCardHTML(statsList) +
         daysCardHTML() +
-        paceSectionHTML(statsList) +
         charts +
         recentHTML;
     }
