@@ -345,8 +345,8 @@
         <div class="form-error" id="authError" role="alert"></div>
         <form id="authForm" autocomplete="off">
           <div class="field">
-            <label class="flabel" for="authUser">Usuario</label>
-            <input type="text" id="authUser" placeholder="Tu usuario" autocomplete="username" required />
+            <label class="flabel" for="authUser">Correo electrónico</label>
+            <input type="email" id="authUser" placeholder="tu@correo.es" autocomplete="email" required />
           </div>
           <div class="field">
             <label class="flabel" for="authPass">Contraseña</label>
@@ -354,8 +354,9 @@
           </div>
           <button class="btn btn-primary" type="submit" id="authSubmit" style="width:100%">Entrar</button>
         </form>
+        <button type="button" id="forgotBtn" style="display:block;margin:12px auto 0;background:none;border:none;color:var(--primary);font:inherit;font-size:13.5px;cursor:pointer;text-decoration:underline">¿Has olvidado tu contraseña?</button>
         <button class="btn btn-outline" type="button" id="demoBtn" style="width:100%;margin-top:12px">Entrar con el usuario de demostración</button>
-        <p class="auth-note">Los datos quedan en este navegador. Si cambias de móvil u ordenador, exporta antes una copia desde Ajustes.</p>
+        <p class="auth-note">Tu cuenta y tus datos se guardan en la nube: entra con el mismo correo en el móvil y en el ordenador y verás lo mismo. El usuario de demostración solo guarda datos en este navegador.</p>
       </div>
     </div>
 
@@ -682,7 +683,7 @@
       try { var d = JSON.parse(localStorage.getItem(KEY)); if (d && d.users) return d; } catch (e) {}
       return { users: [], subjects: [], absences: [], sessions: {}, seq: 1, schedule: [], tasks: [], grades: [], study: [] };
     }
-    function saveData(d) { try { localStorage.setItem(KEY, JSON.stringify(d)); } catch (e) {} }
+    function saveData(d) { try { localStorage.setItem(KEY, JSON.stringify(d)); } catch (e) {} if (typeof cloudScheduleSync === "function") cloudScheduleSync(); }
     function hashStr(str) {
       var h1 = 0xdeadbeef, h2 = 0x41c6ce57, i, ch;
       for (i = 0; i < str.length; i++) { ch = str.charCodeAt(i); h1 = Math.imul(h1 ^ ch, 2654435761); h2 = Math.imul(h2 ^ ch, 1597334677); }
@@ -1405,7 +1406,8 @@
       $("importBtn").addEventListener("click", function () { $("importFile").click(); });
       $("logoutBtn2").addEventListener("click", logout);
       $("deleteAccountBtn").addEventListener("click", function () {
-        openConfirm("Borrar cuenta y datos", "Se eliminarán tu usuario, tus asignaturas y todas tus faltas de este navegador. No se puede deshacer. Exporta antes una copia si quieres conservarlos.", "Borrar todo", function () {
+        openConfirm("Borrar cuenta y datos", "Se eliminarán tu cuenta, tus asignaturas y todas tus faltas, también de la nube. No se puede deshacer. Exporta antes una copia si quieres conservarlos.", "Borrar todo", function () {
+          if (currentUser.cloudId && typeof cloudDeleteData === "function") cloudDeleteData();
           var uid = currentUser.id;
           var myIds = DB.subjects.filter(function (s) { return s.userId === uid; }).map(function (s) { return s.id; });
           DB.absences = DB.absences.filter(function (a) { return myIds.indexOf(a.subjectId) === -1; });
@@ -1788,22 +1790,184 @@
       });
     }
 
-    /* ================= Sesión ================= */
+    /* ================= Sesión y nube (Supabase) =================
+       Cuenta con correo y contraseña en Supabase. Los datos de cada usuario
+       se guardan en la tabla user_data (una fila por usuario, protegida por
+       RLS: cada uno solo accede a lo suyo) y se sincronizan al guardar.
+       El usuario de demostración sigue siendo solo local. */
+    var SUPABASE_URL = "https://girwauawvmoxyxlftuhl.supabase.co";
+    var SUPABASE_KEY = "sb_publishable_G4iJthwUCwgYVFVgWajLtQ_ZcPcZWuO";
+    var CLOUD_KEY = "cf_cloud_session";
+    var cloudSession = null, cloudSyncTimer = null, cloudImporting = false, cloudGone = false, cloudErrorShown = false;
+    try { cloudSession = JSON.parse(localStorage.getItem(CLOUD_KEY)); } catch (e) {}
+    function cloudSaveSession(sess) {
+      cloudSession = sess;
+      try { if (sess) localStorage.setItem(CLOUD_KEY, JSON.stringify(sess)); else localStorage.removeItem(CLOUD_KEY); } catch (e) {}
+    }
+    function cloudFetch(path, opts, withAuth) {
+      opts = opts || {};
+      var headers = { "apikey": SUPABASE_KEY, "Content-Type": "application/json" };
+      if (withAuth !== false && cloudSession && cloudSession.access_token) headers["Authorization"] = "Bearer " + cloudSession.access_token;
+      if (opts.headers) Object.keys(opts.headers).forEach(function (k) { headers[k] = opts.headers[k]; });
+      return fetch(SUPABASE_URL + path, { method: opts.method || "GET", headers: headers, body: opts.body ? JSON.stringify(opts.body) : undefined })
+        .then(function (r) {
+          return r.text().then(function (t) {
+            var data = null; try { data = t ? JSON.parse(t) : null; } catch (e) {}
+            if (!r.ok) { var err = new Error((data && (data.msg || data.message || data.error_description || data.error)) || ("Error " + r.status)); err.status = r.status; err.data = data; throw err; }
+            return data;
+          });
+        });
+    }
+    function cloudRefresh() {
+      if (!cloudSession || !cloudSession.refresh_token) return Promise.reject(new Error("sin sesión"));
+      return cloudFetch("/auth/v1/token?grant_type=refresh_token", { method: "POST", body: { refresh_token: cloudSession.refresh_token } }, false)
+        .then(function (sess) { cloudSaveSession(sess); return sess; });
+    }
+    function cloudEnsureFresh() {
+      if (!cloudSession) return Promise.reject(new Error("sin sesión"));
+      var exp = cloudSession.expires_at ? cloudSession.expires_at * 1000 : 0;
+      if (exp && exp - Date.now() > 60000) return Promise.resolve(cloudSession);
+      return cloudRefresh();
+    }
+    function cloudSlice() {
+      var uid = currentUser.id;
+      var subs = DB.subjects.filter(function (x) { return x.userId === uid; });
+      var sids = {}; subs.forEach(function (x) { sids[x.id] = true; });
+      var u = {};
+      Object.keys(currentUser).forEach(function (k) {
+        if (["id", "pass", "cloudId", "usuario", "demo"].indexOf(k) === -1) u[k] = currentUser[k];
+      });
+      return {
+        v: 1, user: u, subjects: subs,
+        absences: DB.absences.filter(function (a) { return sids[a.subjectId]; }),
+        schedule: DB.schedule.filter(function (x) { return x.userId === uid; }),
+        tasks: DB.tasks.filter(function (x) { return x.userId === uid; }),
+        grades: DB.grades.filter(function (x) { return x.userId === uid; }),
+        study: DB.study.filter(function (x) { return x.userId === uid; })
+      };
+    }
+    function cloudApplySlice(payload, localUser) {
+      if (!payload || typeof payload !== "object") return;
+      cloudImporting = true;
+      try {
+        var uid = localUser.id;
+        var oldSids = {}; DB.subjects.filter(function (x) { return x.userId === uid; }).forEach(function (x) { oldSids[x.id] = true; });
+        DB.absences = DB.absences.filter(function (a) { return !oldSids[a.subjectId]; });
+        DB.subjects = DB.subjects.filter(function (x) { return x.userId !== uid; });
+        DB.schedule = DB.schedule.filter(function (x) { return x.userId !== uid; });
+        DB.tasks = DB.tasks.filter(function (x) { return x.userId !== uid; });
+        DB.grades = DB.grades.filter(function (x) { return x.userId !== uid; });
+        DB.study = DB.study.filter(function (x) { return x.userId !== uid; });
+        if (payload.user) Object.keys(payload.user).forEach(function (k) { localUser[k] = payload.user[k]; });
+        var map = {};
+        (payload.subjects || []).forEach(function (sub) {
+          var copy = Object.assign({}, sub, { id: DB.seq++, userId: uid });
+          map[sub.id] = copy.id; DB.subjects.push(copy);
+        });
+        (payload.absences || []).forEach(function (a) {
+          if (!map[a.subjectId]) return;
+          DB.absences.push(Object.assign({}, a, { id: DB.seq++, subjectId: map[a.subjectId] }));
+        });
+        ["schedule", "tasks", "grades"].forEach(function (coll) {
+          (payload[coll] || []).forEach(function (x) {
+            DB[coll].push(Object.assign({}, x, { id: DB.seq++, userId: uid, subjectId: map[x.subjectId] || null }));
+          });
+        });
+        (payload.study || []).forEach(function (x) {
+          DB.study.push(Object.assign({}, x, { id: DB.seq++, userId: uid }));
+        });
+        var i = DB.users.findIndex(function (x) { return x.id === uid; });
+        if (i >= 0) DB.users[i] = localUser;
+        try { localStorage.setItem(KEY, JSON.stringify(DB)); } catch (e) {}
+      } finally { cloudImporting = false; }
+    }
+    function cloudPush() {
+      if (!currentUser || !currentUser.cloudId || !cloudSession || cloudGone) return Promise.resolve();
+      return cloudEnsureFresh().then(function () {
+        return cloudFetch("/rest/v1/user_data?on_conflict=user_id", {
+          method: "POST",
+          headers: { "Prefer": "resolution=merge-duplicates,return=minimal" },
+          body: { user_id: currentUser.cloudId, data: cloudSlice(), updated_at: new Date().toISOString() }
+        });
+      }).catch(function (err) {
+        if (!cloudErrorShown) { cloudErrorShown = true; toast("No se pudo guardar en la nube. Tus datos quedan en este navegador y se reintentará al guardar de nuevo."); }
+        throw err;
+      });
+    }
+    function cloudScheduleSync() {
+      if (cloudImporting || cloudGone) return;
+      if (!currentUser || !currentUser.cloudId || !cloudSession) return;
+      clearTimeout(cloudSyncTimer);
+      cloudSyncTimer = setTimeout(function () { cloudPush().catch(function () {}); }, 800);
+    }
+    function cloudPull(localUser) {
+      return cloudEnsureFresh().then(function () {
+        return cloudFetch("/rest/v1/user_data?select=data&user_id=eq." + encodeURIComponent(localUser.cloudId));
+      }).then(function (rows) {
+        if (rows && rows.length && rows[0].data && Object.keys(rows[0].data).length) {
+          cloudApplySlice(rows[0].data, localUser);
+          return true;
+        }
+        return false;
+      });
+    }
+    function cloudLocalUser(sess) {
+      var email = (sess.user && sess.user.email) || "";
+      var u = DB.users.filter(function (x) { return x.cloudId === sess.user.id; })[0]
+        || DB.users.filter(function (x) { return !x.demo && (x.usuario || "").toLowerCase() === email.toLowerCase(); })[0];
+      if (!u) {
+        u = { id: DB.seq++, usuario: email, courseYear: 1, stage: "fp", startDate: null, subjPct: 25, subjBasis: "todas" };
+        DB.users.push(u);
+      }
+      u.usuario = email; u.cloudId = sess.user.id; delete u.pass;
+      try { localStorage.setItem(KEY, JSON.stringify(DB)); } catch (e) {}
+      return u;
+    }
+    function cloudEnter(sess, isNew) {
+      cloudGone = false; cloudErrorShown = false;
+      cloudSaveSession(sess);
+      var u = cloudLocalUser(sess);
+      return cloudPull(u).then(function (hadCloud) {
+        currentUser = u;
+        if (!hadCloud) return cloudPush().then(function () { return u; }).catch(function () { return u; });
+        return u;
+      }).catch(function () {
+        currentUser = u; return u;
+      }).then(function (user) {
+        startSession(user);
+        if (isNew) toast("Cuenta creada. ¡Bienvenido!");
+      });
+    }
+    function cloudDeleteData() {
+      cloudGone = true; clearTimeout(cloudSyncTimer);
+      var sess = cloudSession;
+      if (sess && currentUser && currentUser.cloudId) {
+        cloudFetch("/rest/v1/user_data?user_id=eq." + encodeURIComponent(currentUser.cloudId), { method: "DELETE", headers: { "Prefer": "return=minimal" } }).catch(function () {});
+      }
+      cloudSaveSession(null);
+    }
+
     function showApp() { $("authView").classList.add("hidden"); $("appView").classList.remove("hidden"); renderAll(); }
     function showAuth() { $("appView").classList.add("hidden"); $("authView").classList.remove("hidden"); }
     function startSession(user) {
       var token = randomToken();
-      DB.sessions[token] = user.id; saveData(DB);
-      try { localStorage.setItem(TOKEN_KEY, token); } catch (e) {}
+      DB.sessions[token] = user.id;
+      try { localStorage.setItem(KEY, JSON.stringify(DB)); localStorage.setItem(TOKEN_KEY, token); } catch (e) {}
       currentUser = user; currentView = "panel"; showApp();
     }
     function logout() {
+      clearTimeout(cloudSyncTimer);
+      if (cloudSession) {
+        cloudFetch("/auth/v1/logout", { method: "POST" }).catch(function () {});
+        cloudSaveSession(null);
+      }
+      cloudGone = false;
       try {
         var tok = localStorage.getItem(TOKEN_KEY);
-        if (tok) { delete DB.sessions[tok]; saveData(DB); }
+        if (tok) { delete DB.sessions[tok]; try { localStorage.setItem(KEY, JSON.stringify(DB)); } catch (e) {} }
         localStorage.removeItem(TOKEN_KEY);
       } catch (e) {}
-      currentUser = null; showAuth();
+      currentUser = null; showAuth(); paintAuthMode();
     }
     $("logoutBtn").addEventListener("click", logout);
     $("demoBtn").addEventListener("click", function () {
@@ -1822,44 +1986,94 @@
       $("segLogin").setAttribute("aria-pressed", authMode === "login");
       $("segRegister").setAttribute("aria-pressed", authMode === "register");
       $("authTitle").textContent = authMode === "login" ? "Iniciar sesión" : "Crea tu cuenta";
-      $("authSub").textContent = authMode === "login" ? "Tus asignaturas y faltas, tal como las dejaste." : "Elige un usuario y una contraseña para este navegador.";
+      $("authSub").textContent = authMode === "login" ? "Tus asignaturas y faltas, tal como las dejaste." : "Con tu correo y una contraseña. Tus datos se guardan en la nube.";
       $("authSubmit").textContent = authMode === "login" ? "Entrar" : "Crear cuenta y entrar";
       $("authPass").setAttribute("autocomplete", authMode === "login" ? "current-password" : "new-password");
       $("authError").classList.remove("show");
     }
     $("segLogin").addEventListener("click", function () { authMode = "login"; paintAuthMode(); });
     $("segRegister").addEventListener("click", function () { authMode = "register"; paintAuthMode(); });
+    $("forgotBtn").addEventListener("click", function () {
+      var email = $("authUser").value.trim(), err = $("authError");
+      function fail(msg) { err.textContent = msg; err.classList.add("show"); }
+      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return fail("Escribe primero tu correo electrónico y luego pulsa «¿Has olvidado tu contraseña?»");
+      cloudFetch("/auth/v1/recover?redirect_to=" + encodeURIComponent(location.origin + location.pathname),
+        { method: "POST", body: { email: email } }, false)
+        .then(function () { toast("Te hemos enviado un correo para cambiar la contraseña"); })
+        .catch(function () { fail("No se pudo enviar el correo. Inténtalo de nuevo en un momento."); });
+    });
     $("authForm").addEventListener("submit", function (e) {
       e.preventDefault();
-      var name = $("authUser").value.trim(), pass = $("authPass").value;
-      var err = $("authError");
+      var email = $("authUser").value.trim().toLowerCase(), pass = $("authPass").value;
+      var err = $("authError"), btn = $("authSubmit");
       function fail(msg) { err.textContent = msg; err.classList.add("show"); }
-      var found = DB.users.filter(function (u) { return u.usuario.toLowerCase() === name.toLowerCase(); })[0];
+      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return fail("Escribe un correo electrónico válido");
+      if (pass.length < 6) return fail("La contraseña debe tener al menos 6 caracteres");
+      btn.disabled = true; btn.textContent = authMode === "login" ? "Entrando…" : "Creando cuenta…";
+      function done() { btn.disabled = false; paintAuthMode(); }
+      function onErr(ex) {
+        done();
+        var m = String(ex && ex.message || "");
+        if (/invalid login credentials/i.test(m)) fail("Correo o contraseña incorrectos");
+        else if (/already registered|already exists/i.test(m)) fail("Ese correo ya tiene una cuenta. Pulsa «Entrar».");
+        else if (/email not confirmed/i.test(m)) fail("Tu cuenta aún no está confirmada. Revisa tu correo.");
+        else if (/rate limit|too many/i.test(m)) fail("Demasiados intentos seguidos. Espera un minuto y prueba otra vez.");
+        else fail("No se pudo conectar con la nube. Revisa tu conexión e inténtalo de nuevo.");
+      }
       if (authMode === "register") {
-        if (name.length < 3) return fail("El usuario debe tener al menos 3 caracteres");
-        if (pass.length < 4) return fail("La contraseña debe tener al menos 4 caracteres");
-        if (found) return fail("Ese usuario ya existe en este navegador");
-        found = { id: DB.seq++, usuario: name, pass: hashStr(name.toLowerCase() + ":" + pass), courseYear: 1, stage: "fp", startDate: null, subjPct: 25, subjBasis: "todas" };
-        DB.users.push(found); saveData(DB);
-        startSession(found); toast("Cuenta creada. ¡Bienvenido!");
+        cloudFetch("/auth/v1/signup", { method: "POST", body: { email: email, password: pass } }, false)
+          .then(function (sess) {
+            if (sess && sess.access_token && sess.user) { done(); return cloudEnter(sess, true); }
+            done(); authMode = "login"; paintAuthMode();
+            fail("Cuenta creada. Revisa tu correo para confirmarla y luego entra aquí.");
+          }).catch(onErr);
       } else {
-        if (!found || found.pass !== hashStr(found.usuario.toLowerCase() + ":" + pass)) return fail("Usuario o contraseña incorrectos");
-        startSession(found);
+        cloudFetch("/auth/v1/token?grant_type=password", { method: "POST", body: { email: email, password: pass } }, false)
+          .then(function (sess) { done(); return cloudEnter(sess, false); })
+          .catch(onErr);
       }
     });
 
     /* ================= Arranque =================
        Se espera a DOMContentLoaded: el Panel usa funciones del último bloque
        de la página (hoyHTML, avisosHTML, backupHTML, renderHorario…), que aún
-       no existen cuando este bloque se ejecuta. Arrancar aquí mismo hacía que
-       showApp() fallara a mitad (cabecera pintada, Panel vacío) y el catch
-       devolviera a la pantalla de acceso pese a estar los datos cargados. */
+       no existen cuando este bloque se ejecuta. */
     function initApp() {
+      paintAuthMode();
+      // Enlace de recuperación de contraseña: #access_token=…&type=recovery
+      try {
+        if (location.hash && location.hash.indexOf("type=recovery") >= 0) {
+          var params = new URLSearchParams(location.hash.slice(1));
+          var at = params.get("access_token");
+          if (at) {
+            history.replaceState(null, "", location.pathname + location.search);
+            var nueva = window.prompt("Escribe tu nueva contraseña (mínimo 6 caracteres):");
+            if (nueva && nueva.length >= 6) {
+              cloudSession = { access_token: at };
+              cloudFetch("/auth/v1/user", { method: "PUT", body: { password: nueva } })
+                .then(function () { cloudSaveSession(null); toast("Contraseña cambiada. Entra con la nueva."); })
+                .catch(function () { cloudSaveSession(null); toast("No se pudo cambiar la contraseña. Pide otro correo de recuperación."); });
+            }
+            showAuth(); return;
+          }
+        }
+      } catch (e) {}
+      // Sesión en la nube guardada: refrescar, bajar los datos y entrar.
+      if (cloudSession && cloudSession.refresh_token) {
+        showAuth();
+        cloudEnsureFresh()
+          .then(function (sess) { return cloudEnter(sess, false); })
+          .catch(function () { cloudSaveSession(null); initLocal(); });
+        return;
+      }
+      initLocal();
+    }
+    function initLocal() {
       try {
         var tok = localStorage.getItem(TOKEN_KEY);
         var uid = tok ? DB.sessions[tok] : null;
         var u = uid ? DB.users.filter(function (x) { return x.id === uid; })[0] : null;
-        if (u) { currentUser = u; showApp(); return; }
+        if (u && !u.cloudId) { currentUser = u; showApp(); return; }
       } catch (e) {}
       showAuth(); paintAuthMode();
     }
