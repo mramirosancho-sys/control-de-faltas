@@ -1374,7 +1374,7 @@
         '<section class="card"><h2>Conciliación con Rayuela (manual)</h2><p class="sub" style="margin-bottom:12px">Rayuela no tiene una API pública documentada para alumnos, así que no hay sincronización automática. Esto es una conciliación manual y honesta: escribe cuántas horas sin justificar dice Rayuela en un módulo y la app te dice la diferencia con tu conteo.</p><div id="rayuelaBox"></div></section>' +
         normativaHTML() +
         '<section class="card"><h2>Copia de seguridad y exportación</h2>' +
-          '<p class="sub" style="margin-bottom:14px">Tus datos viven solo en este navegador. Exporta una copia para no perderlos: JSON (copia completa, reimportable y compatible con la versión anterior), CSV (para hojas de cálculo) o PDF (informe para imprimir o guardar).</p>' +
+          '<p class="sub" style="margin-bottom:14px">' + (u.cloudId ? "Tus datos se guardan en tu cuenta en la nube y se sincronizan al guardar. Aun así, exporta una copia de vez en cuando:" : "Tus datos viven solo en este navegador. Exporta una copia para no perderlos:") + ' JSON (copia completa, reimportable y compatible con la versión anterior), CSV (para hojas de cálculo) o PDF (informe para imprimir o guardar).</p>' +
           '<div class="fab-row"><button type="button" class="btn btn-outline" id="exportBtn">Exportar JSON (copia completa: asignaturas, faltas, horario, agenda y notas)</button>' +
           '<button type="button" class="btn btn-outline" id="exportCsvBtn">Exportar CSV</button>' +
           '<button type="button" class="btn btn-outline" id="exportPdfBtn">Exportar PDF</button>' +
@@ -2128,6 +2128,7 @@ function avisosHTML(statsList){
   return '<section aria-label="Avisos al abrir la app"><h2 style="font-size:16px;margin-bottom:8px">Avisos de hoy</h2><div style="display:grid;gap:8px" role="status">'+out.slice(0,5).map(function(n){return '<div class="notice '+n.c+'"><span aria-hidden="true">'+(n.c==="danger"?"●":"◐")+'</span><span>'+esc(n.t)+'</span></div>'}).join("")+'</div><p style="font-size:12.5px;color:var(--muted);margin-top:8px">Avisos locales calculados al abrir la app con tus datos reales. Sin servidor no hay avisos push con la app cerrada.</p></section>';
 }
 function backupHTML(){
+  if(currentUser && currentUser.cloudId) return "";
   var last=null; try{ last=localStorage.getItem("cf_last_export"); }catch(e){}
   var old = !last || (Date.now()-new Date(last).getTime() > 14*24*3600*1000);
   if(!old) return "";
